@@ -92,8 +92,8 @@ await character.current?.say('Good morning', { duration }); // resolves when the
 | **Correct** | `ref.current.play('correct')` | 2.0 s | The user answered correctly. |
 | **Wrong** | `ref.current.play('wrong')` | 1.9 s | The user answered incorrectly. |
 | **Wave** | `ref.current.play('wave')` | 2.1 s | A greeting, e.g. lesson start or an empty state. |
-| **High five** | `ref.current.play('highFive')` | 1.9 s | A reward, e.g. after a streak of correct answers. Raises an open palm and pushes it toward the user. |
-| **Clap** | `ref.current.play('clap')` | 2.3 s | Celebration, e.g. finishing a lesson. Four claps in front of the chest. |
+| **High five** | `ref.current.play('highFive')` | 2.1 s | A reward, e.g. after a streak of correct answers. Crouches, jumps and slaps an open palm toward the user at the top of the jump, then lands. |
+| **Clap** | `ref.current.play('clap')` | 2.3 s | Celebration, e.g. finishing a lesson. Four claps in front of the chest; the palms meet on the centre line with a small burst each time. |
 | **Impatient** | `ref.current.play('impatient')` | 2.8 s | The user is taking a long time to answer. Hand on hip, one eyebrow up, flat mouth. Your app decides when; see below. |
 | **Blink** | `ref.current.blink()` | 0.16 s | Rarely needed; idle already blinks. |
 | **Stop** | `ref.current.stop()` | instant | Cancels a running reaction and returns to rest, e.g. when leaving the screen. |

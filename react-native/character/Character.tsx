@@ -53,7 +53,7 @@ const REST = {
   rigY: 0, rigScaleX: 1, rigScaleY: 1, shadowScale: 1, upperY: 0,
   head: 0, headY: 0, hairScaleY: 1, armL: 0, forearmL: 0, armLScale: 1, armR: 0, forearmR: 0,
   browLY: 0, browRY: 0, browLRot: 0, browRRot: 0, pupilY: 0,
-  spark1: 0, spark2: 0, spark3: 0,
+  spark1: 0, spark2: 0, spark3: 0, pop: 0,
   mouth: MOUTH.smile as number, hand: HAND.relaxed as number, handR: HAND.relaxed as number, eyes: EYES.open as number,
 };
 export type CharacterParts = { [K in keyof typeof REST]: SharedValue<number> };
@@ -98,17 +98,18 @@ const ART: Record<Variant, typeof WomanArt> = { man: Art, woman: WomanArt };
 type XY = [x: number, y: number];
 type Rig = {
   shoulderL: XY; elbowL: XY; axis: number; neck: XY; hair: XY; eyes: XY; browL: XY; browR: XY;
+  clap: XY; // where the palms meet in a clap
   sparks: { cx: number; cy: number; r: number }[];
 };
 const RIGS: Record<Variant, Rig> = {
   man: {
     shoulderL: [190, 320], elbowL: [170, 386], axis: 255,
-    neck: [255, 268], hair: [255, 130], eyes: [254, 190], browL: [219, 154], browR: [289, 154],
+    neck: [255, 268], hair: [255, 130], eyes: [254, 190], browL: [219, 154], browR: [289, 154], clap: [255, 330],
     sparks: [{ cx: 92, cy: 262, r: 11 }, { cx: 118, cy: 222, r: 8 }, { cx: 84, cy: 300, r: 7 }],
   },
   woman: {
     shoulderL: [196, 350], elbowL: [172, 410], axis: 256,
-    neck: [256, 318], hair: [256, 150], eyes: [256, 241], browL: [220, 205], browR: [292, 205],
+    neck: [256, 318], hair: [256, 150], eyes: [256, 241], browL: [220, 205], browR: [292, 205], clap: [256, 355],
     sparks: [{ cx: 94, cy: 286, r: 11 }, { cx: 120, cy: 246, r: 8 }, { cx: 86, cy: 324, r: 7 }],
   },
 };
@@ -120,6 +121,15 @@ const Sparkle = ({ p, k, cx, cy, r }: { p: SharedValue<number>; k: number; cx: n
     return { opacity: a, transform: pivot(k, cx, cy, [{ scale: Math.max(a * 1.2, 0.001) }, { rotate: `${v * 90}deg` }]) as any };
   });
   return <Part style={style}><Art.Sparkle cx={cx} cy={cy} r={r} /></Part>;
+};
+
+// Burst that flashes out from where the palms meet; p runs 0 -> 1 once per clap.
+const ClapPop = ({ p, k, at: [cx, cy] }: { p: SharedValue<number>; k: number; at: XY }) => {
+  const style = useAnimatedStyle(() => {
+    const v = p.value;
+    return { opacity: v <= 0 || v >= 1 ? 0 : 1 - v, transform: pivot(k, cx, cy, [{ scale: 0.6 + 0.6 * v }]) as any };
+  });
+  return <Part style={style}><Art.ClapPop cx={cx} cy={cy} /></Part>;
 };
 
 export const Character = forwardRef<CharacterHandle, CharacterProps>(function Character(
@@ -139,7 +149,7 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
     browLY: useSharedValue(REST.browLY), browRY: useSharedValue(REST.browRY),
     browLRot: useSharedValue(REST.browLRot), browRRot: useSharedValue(REST.browRRot),
     pupilY: useSharedValue(REST.pupilY),
-    spark1: useSharedValue(REST.spark1), spark2: useSharedValue(REST.spark2), spark3: useSharedValue(REST.spark3),
+    spark1: useSharedValue(REST.spark1), spark2: useSharedValue(REST.spark2), spark3: useSharedValue(REST.spark3), pop: useSharedValue(REST.pop),
     mouth: useSharedValue(REST.mouth), hand: useSharedValue(REST.hand), handR: useSharedValue(REST.handR), eyes: useSharedValue(REST.eyes),
   };
   const p = parts;
@@ -349,6 +359,7 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
               <A.CuffL />
             </Part>
           </Part>
+          <ClapPop p={p.pop} k={k} at={rig.clap} />
         </Part>
         <Sparkle p={p.spark1} k={k} {...rig.sparks[0]} />
         <Sparkle p={p.spark2} k={k} {...rig.sparks[1]} />
@@ -505,40 +516,63 @@ const WOMAN: BaseSet = {
 };
 
 // Arm angles that differ per character, because their shoulders and heads differ.
-type Angles = { raise: number; raiseFore: number; clapOpen: number; clapShut: number; clapFore: number; hip: number; hipFore: number };
+// jump/hop are heights in canvas units, hair is how much the hair stretches and squashes.
+type Angles = {
+  raise: number; raiseFore: number; hip: number; hipFore: number;
+  clapOpen: number; clapOpenFore: number; clapShut: number; clapShutFore: number; // arm, forearm
+  jump: number; hop: number; hair: number;
+};
 
 const shared = (a: Angles): Pick<ReactionSet, 'highFive' | 'clap' | 'impatient'> => ({
-  // Raises an open palm to the user, pushes it toward them (the "slap"), then lowers it.
+  // Crouches, jumps with the open palm going up, slaps toward the user at the top of the jump,
+  // lands with a squash (plus a small second hop for her), then lowers the hand.
   highFive: p => {
-    const d = 1900;
-    track(p.armL, d, [[0, 0], [0.06, -5], [0.22, a.raise], [0.72, a.raise], [1, 0]]);
-    track(p.forearmL, d, [[0, 0], [0.06, 0], [0.22, a.raiseFore], [0.72, a.raiseFore], [1, 0]]);
-    track(p.armLScale, d, [[0, 1], [0.3, 1], [0.37, 1.2], [0.46, 1], [1, 1]]);
-    track(p.headY, d, [[0, 0], [0.3, 0], [0.37, 3], [0.5, 0], [1, 0]]);
-    for (const b of [p.browLY, p.browRY]) track(b, d, [[0, 0], [0.2, -5], [0.75, -5], [1, 0]]);
-    [p.spark1, p.spark2, p.spark3].forEach((s, i) => track(s, 600, [[0, 0], [1, 1]], 690 + i * 60));
+    const d = 2100;
+    const j = a.jump, h = a.hop;
+    // 0.1 crouch, 0.27 top of the jump (slap), 0.4 land, then the optional second hop
+    track(p.rigY, d, [[0, 0], [0.1, 0], [0.27, -j], [0.4, 0], [0.48, -h], [0.56, 0], [1, 0]]);
+    track(p.rigScaleX, d, [[0, 1], [0.1, 1.05], [0.27, 0.96], [0.4, 1.05], [0.46, 1], [0.48, 0.99], [0.56, 1.02], [0.62, 1], [1, 1]]);
+    track(p.rigScaleY, d, [[0, 1], [0.1, 0.92], [0.27, 1.05], [0.4, 0.93], [0.46, 1], [0.48, 1.01], [0.56, 0.97], [0.62, 1], [1, 1]]);
+    track(p.shadowScale, d, [[0, 1], [0.1, 1.05], [0.27, 0.72], [0.4, 1.06], [0.48, 1 - h / 80], [0.56, 1.03], [0.62, 1], [1, 1]]);
+    // the hair lags: stretches going up, squashes on landing
+    track(p.hairScaleY, d, [[0, 1], [0.1, 1 - a.hair / 2], [0.27, 1 + a.hair], [0.4, 1 - a.hair * 1.2], [0.5, 1 + a.hair / 2], [0.6, 1 - a.hair / 4], [0.68, 1], [1, 1]]);
+    // arm swings back in the crouch, up on the way up, a touch past the pose, settles
+    track(p.armL, d, [[0, 0], [0.1, -8], [0.24, a.raise + 4], [0.32, a.raise], [0.74, a.raise], [1, 0]]);
+    track(p.forearmL, d, [[0, 0], [0.1, 0], [0.24, a.raiseFore + 4], [0.32, a.raiseFore], [0.74, a.raiseFore], [1, 0]]);
+    // the slap: the palm pushes toward the user at the top of the jump
+    track(p.armLScale, d, [[0, 1], [0.22, 1], [0.28, 1.22], [0.38, 1], [1, 1]]);
+    track(p.head, d, [[0, 0], [0.27, 4], [0.74, 3], [1, 0]]);
+    track(p.headY, d, [[0, 0], [0.1, 2], [0.27, -2], [0.4, 4], [0.5, 0], [1, 0]]);
+    for (const b of [p.browLY, p.browRY]) track(b, d, [[0, 0], [0.2, -6], [0.75, -6], [1, 0]]);
+    [p.spark1, p.spark2, p.spark3].forEach((s, i) => track(s, 600, [[0, 0], [1, 1]], 560 + i * 60));
     return {
       duration: d,
       cues: [
         [0, () => { p.mouth.value = MOUTH.grin; }],
         [200, () => { p.hand.value = HAND.open; }],
-        [700, () => { p.eyes.value = EYES.happy; }],
-        [1400, () => { p.eyes.value = EYES.open; }],
-        [1700, () => { p.hand.value = HAND.relaxed; }],
+        [560, () => { p.eyes.value = EYES.happy; }],
+        [1500, () => { p.eyes.value = EYES.open; }],
+        [1850, () => { p.hand.value = HAND.relaxed; }],
       ],
     };
   },
 
   // Four quick claps in front of the chest with a happy face.
+  // The palms meet exactly on the body's centre line and stop there (never slide past each other).
   clap: p => {
     const d = 2300;
-    const o = a.clapOpen, c = a.clapShut;
-    const arm: Row[] = [[0, 0], [0.12, o], [0.2, c], [0.28, o], [0.36, c], [0.44, o], [0.52, c], [0.6, o], [0.68, c], [0.8, c], [1, 0]];
-    const fore: Row[] = [[0, 0], [0.12, a.clapFore], [0.8, a.clapFore], [1, 0]];
+    const shut = [0.2, 0.36, 0.52, 0.68]; // the four claps
+    // open at 0.12, then shut/open/shut...; the last clap holds until 0.8
+    const swing = (open: number, closed: number): Row[] =>
+      [[0, 0], [0.12, open], ...shut.flatMap((t, i): Row[] => i < 3 ? [[t, closed], [t + 0.08, open]] : [[t, closed]]), [0.8, closed], [1, 0]];
+    const arm = swing(a.clapOpen, a.clapShut), fore = swing(a.clapOpenFore, a.clapShutFore);
     track(p.armL, d, arm); track(p.armR, d, arm);
     track(p.forearmL, d, fore); track(p.forearmR, d, fore);
-    // a little bounce on every clap
-    track(p.upperY, d, [[0, 0], [0.2, 2], [0.28, 0], [0.36, 2], [0.44, 0], [0.52, 2], [0.6, 0], [0.68, 2], [0.8, 0], [1, 0]]);
+    // a burst above the fingertips each time the palms meet (0 -> 1, then snap back to 0)
+    track(p.pop, d, [[0, 0], ...shut.flatMap((t): Row[] => [[t, 0], [t + 0.1, 1], [t + 0.1, 0]])]);
+    // a little bounce of the chest (and hair) on every clap
+    track(p.upperY, d, [[0, 0], ...shut.flatMap((t): Row[] => [[t, 2], [t + 0.08, 0]]), [1, 0]]);
+    track(p.hairScaleY, d, [[0, 1], ...shut.flatMap((t): Row[] => [[t, 1 - a.hair / 3], [t + 0.08, 1 + a.hair / 4]]), [0.84, 1], [1, 1]]);
     track(p.head, d, [[0, 0], [0.15, 3], [0.8, 3], [1, 0]]);
     for (const b of [p.browLY, p.browRY]) track(b, d, [[0, 0], [0.15, -5], [0.8, -5], [1, 0]]);
     return {
@@ -575,8 +609,8 @@ const shared = (a: Angles): Pick<ReactionSet, 'highFive' | 'clap' | 'impatient'>
 });
 
 const REACTIONS: Record<Variant, ReactionSet> = {
-  man: { ...MAN, ...shared({ raise: 40, raiseFore: 130, clapOpen: -12, clapShut: -22, clapFore: -75, hip: 20, hipFore: -52 }) },
-  woman: { ...WOMAN, ...shared({ raise: 52, raiseFore: 116, clapOpen: -10, clapShut: -20, clapFore: -75, hip: 20, hipFore: -50 }) },
+  man: { ...MAN, ...shared({ raise: 40, raiseFore: 130, clapOpen: 0, clapOpenFore: -96, clapShut: -13.5, clapShutFore: -81.5, hip: 20, hipFore: -52, jump: 28, hop: 0, hair: 0.03 }) },
+  woman: { ...WOMAN, ...shared({ raise: 52, raiseFore: 116, clapOpen: 0, clapOpenFore: -97, clapShut: -13.75, clapShutFore: -81.25, hip: 20, hipFore: -50, jump: 38, hop: 12, hair: 0.1 }) },
 };
 
 const styles = StyleSheet.create({ noTouch: { pointerEvents: 'none' } });

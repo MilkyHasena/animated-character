@@ -153,16 +153,20 @@ export const HandOpen = ({ c = C, dx = 0, dy = 0 }: HandProps = {}) => (
   </Layer>
 );
 
-// Clapping hand seen edge-on (palm toward his body's centre), drawn upright and pre-rotated to sit
-// upright when the forearm is folded across the chest.
+// Clapping hand, fingers up: flat palm edge on the inside (x 177, toward his body's centre) so the two
+// hands meet along one line, thumb on the outside. Drawn upright and pre-rotated to sit upright
+// when the forearm is folded across the chest.
 export const HandClap = ({ c = C, dx = 0, dy = 0 }: HandProps = {}) => (
-  <Layer box={[160 + dx, 432 + dy, 71, 42]}>
+  <Layer box={[162 + dx, 424 + dy, 67, 39]}>
     <G x={dx} y={dy}>
       <G rotation={95} origin="168, 446">
-        <Path d="M160 448 Q157 420 159 400 Q160 389 167 388 Q174 389 175 400 Q177 420 176 448Z" fill={c.skin} />
-        <Path d="M174 434 Q185 427 187 414 Q188 407 182 408 Q178 418 172 425Z" fill={c.skinLight} />
-        <Path d="M162 403 Q164 416 162 428" stroke={c.skinShade} strokeWidth={3} fill="none" strokeLinecap="round" opacity={0.5} />
-        <Path d="M161 423 Q168 426 175 423" stroke={c.skinDark} strokeWidth={1.6} fill="none" strokeLinecap="round" opacity={0.6} />
+        <Path d="M157 448 Q153 425 156 404 Q158 389 167 388 Q177 389 177 402 L177 448Z" fill={c.skin} />
+        {/* finger gaps near the tips, knuckle shading on the outer side, the flat palm edge on the inner side */}
+        <Path d="M162 393 V403 M167 390 V402 M172 391 V403" stroke={c.skinDark} strokeWidth={1.4} strokeLinecap="round" opacity={0.45} />
+        <Path d="M159 405 Q157.5 418 159.5 430" stroke={c.skinShade} strokeWidth={3} fill="none" strokeLinecap="round" opacity={0.5} />
+        <Path d="M176.2 398 V446" stroke={c.skinDark} strokeWidth={1.6} strokeLinecap="round" opacity={0.6} />
+        <Path d="M160 436 Q149 429 147 416 Q146 409 152 410 Q156 420 162 427Z" fill={c.skinLight} />
+        <Path d="M152 413 Q153 421 158 426" stroke={c.skinShade} strokeWidth={1.6} fill="none" strokeLinecap="round" opacity={0.5} />
       </G>
     </G>
   </Layer>
@@ -279,6 +283,19 @@ export const Hair = () => (
       stroke={C.fade} strokeWidth={2.5} fill="none" strokeLinecap="round" />
   </Layer>
 );
+
+// Fan of short lines above the fingertips at (cx, cy), shown when the palms meet in a clap.
+export const ClapPop = ({ cx, cy }: { cx: number; cy: number }) => {
+  const rays = [20, 55, 90, 125, 160].map(deg => {
+    const a = (deg * Math.PI) / 180, s = Math.sin(a), c = Math.cos(a);
+    return `M${cx + c * 24} ${cy - s * 24} L${cx + c * 38} ${cy - s * 38}`;
+  });
+  return (
+    <Layer box={[cx - 42, cy - 42, 84, 40]}>
+      <Path d={rays.join(' ')} stroke="#ffc928" strokeWidth={5} strokeLinecap="round" />
+    </Layer>
+  );
+};
 
 // Sparkle star centred at (cx, cy) with radius r.
 export const Sparkle = ({ cx, cy, r }: { cx: number; cy: number; r: number }) => {
