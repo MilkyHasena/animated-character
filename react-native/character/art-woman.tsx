@@ -17,22 +17,39 @@ const SKIN: Skin = C;
 // Where her wrist sits relative to the man's (the hand drawings are shared).
 const HAND_L = { c: SKIN, dx: 2, dy: 24 };
 
-export const Legs = () => (
-  <Layer box={[147, 422, 235, 266]}>
+export const ShoeL = () => (
+  <Layer box={[148, 632, 100, 56]}>
     <Path d="M245 646 L245 674 L155 674 Q150 662 163 653 Q187 640 211 636 L245 640Z" fill={C.shoe} stroke={C.shoeLine} strokeWidth={1.5} />
     <Path d="M171 650 Q181 660 179 674" stroke="#dfe6ee" strokeWidth={3} fill="none" />
     <Path d="M195 643 l8 8 M206 640 l8 8" stroke="#c9d5e2" strokeWidth={3} strokeLinecap="round" />
     <Rect x={151} y={670} width={94} height={14} rx={7} fill={C.sole} />
+  </Layer>
+);
+export const LegL = () => (
+  <Layer box={[177, 422, 84, 234]}>
+    <Path d="M192 426 H258 V492 L252 632 H182Z" fill={C.pants} />
+    <Path d="M180 621 H254 L253 651 Q217 655 180 651Z" fill={C.pantsDark} />
+    <Path d="M181 628 H253" stroke={C.pants} strokeWidth={2} />
+  </Layer>
+);
+export const ShoeR = () => (
+  <Layer box={[281, 632, 101, 56]}>
     <Path d="M284 646 L284 674 L374 674 Q379 662 366 653 Q342 640 318 636 L284 640Z" fill={C.shoe} stroke={C.shoeLine} strokeWidth={1.5} />
     <Path d="M358 650 Q348 660 350 674" stroke="#dfe6ee" strokeWidth={3} fill="none" />
     <Path d="M334 643 l-8 8 M323 640 l-8 8" stroke="#c9d5e2" strokeWidth={3} strokeLinecap="round" />
     <Rect x={284} y={670} width={94} height={14} rx={7} fill={C.sole} />
-
-    <Path d="M192 426 H258 V492 L252 632 H182Z" fill={C.pants} />
+  </Layer>
+);
+export const LegR = () => (
+  <Layer box={[251, 422, 105, 234]}>
     <Path d="M254 426 H322 L350 632 H277 L258 492Z" fill={C.pants} />
-    <Path d="M180 621 H254 L253 651 Q217 655 180 651Z" fill={C.pantsDark} />
     <Path d="M275 621 H352 L353 651 Q314 655 275 651Z" fill={C.pantsDark} />
-    <Path d="M181 628 H253 M276 628 H352" stroke={C.pants} strokeWidth={2} />
+    <Path d="M276 628 H352" stroke={C.pants} strokeWidth={2} />
+  </Layer>
+);
+export const Hips = () => (
+  <Layer box={[185, 423, 150, 77]}>
+    <Path d="M192 426 H322 L325.5 452 Q305 488 258 492 Q208 488 190.8 452Z" fill={C.pants} />
     {/* high waist: band, button, fly */}
     <Path d="M192 445 H322" stroke={C.pantsDark} strokeWidth={2.5} />
     <Path d="M247 445 V477 Q247 482 252 482 H263 V445" stroke={C.pantsDark} strokeWidth={2.5} fill="none" />
@@ -83,6 +100,7 @@ export const CuffL = () => (
 );
 export const HandRelaxed = () => <Shared.HandRelaxed {...HAND_L} />;
 export const HandThumb = () => <Shared.HandThumb {...HAND_L} />;
+export const HandFist = () => <Shared.HandFist {...HAND_L} />;
 export const HandOpen = () => <Shared.HandOpen {...HAND_L} />;
 export const HandClap = () => <Shared.HandClap {...HAND_L} />;
 export const HandGrip = () => <Shared.HandGrip {...HAND_L} />;

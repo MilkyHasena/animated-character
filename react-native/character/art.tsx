@@ -40,23 +40,40 @@ export const Shadow = () => (
   <Layer box={[143, 675, 228, 22]}><Ellipse cx={257} cy={686} rx={112} ry={9} fill="#000" opacity={0.08} /></Layer>
 );
 
-export const Legs = () => (
-  <Layer box={[152, 442, 210, 246]}>
+// Each leg turns and shortens from the hip, with the shoe behind it turning at the ankle; Hips is drawn over both so no gap opens between them.
+export const ShoeL = () => (
+  <Layer box={[153, 632, 100, 56]}>
     <Path d="M250 646 L250 674 L160 674 Q155 662 168 653 Q192 640 216 636 L250 640Z" fill={C.shoe} stroke={C.shoeLine} strokeWidth={1.5} />
     <Path d="M176 650 Q186 660 184 674" stroke="#dfe6ee" strokeWidth={3} fill="none" />
     <Path d="M200 643 l8 8 M211 640 l8 8" stroke="#c9d5e2" strokeWidth={3} strokeLinecap="round" />
     <Rect x={156} y={670} width={94} height={14} rx={7} fill={C.sole} />
+  </Layer>
+);
+export const LegL = () => (
+  <Layer box={[186, 442, 74, 210]}>
     <Path d="M193 446 L257 446 L257 482 L251 640 L189 640Z" fill={C.jeans} />
     <Path d="M187 620 H253 L252 646 Q220 650 187 646Z" fill={C.jeansDark} />
     <Path d="M188 627 H252" stroke={C.jeans} strokeWidth={2} />
-
+  </Layer>
+);
+export const ShoeR = () => (
+  <Layer box={[261, 632, 101, 56]}>
     <Path d="M264 646 L264 674 L354 674 Q359 662 346 653 Q322 640 298 636 L264 640Z" fill={C.shoe} stroke={C.shoeLine} strokeWidth={1.5} />
     <Path d="M338 650 Q328 660 330 674" stroke="#dfe6ee" strokeWidth={3} fill="none" />
     <Path d="M314 643 l-8 8 M303 640 l-8 8" stroke="#c9d5e2" strokeWidth={3} strokeLinecap="round" />
     <Rect x={264} y={670} width={94} height={14} rx={7} fill={C.sole} />
+  </Layer>
+);
+export const LegR = () => (
+  <Layer box={[252, 442, 83, 210]}>
     <Path d="M255 446 L319 446 L329 640 L267 640 L257 482Z" fill={C.jeans} />
     <Path d="M265 620 H331 L332 646 Q298 650 265 646Z" fill={C.jeansDark} />
     <Path d="M266 627 H331" stroke={C.jeans} strokeWidth={2} />
+  </Layer>
+);
+export const Hips = () => (
+  <Layer box={[189, 434, 136, 55]}>
+    <Path d="M194 437 H318 L319.3 456 Q300 480 257 482 Q213 480 192.7 456Z" fill={C.jeans} />
 
     <Path d="M257 448 V481 M206 462 Q222 470 240 464 M274 464 Q292 470 308 462" stroke={C.jeansDark} strokeWidth={2.5} fill="none" strokeLinecap="round" />
   </Layer>
@@ -112,7 +129,7 @@ export const HandRelaxed = ({ c = C, dx = 0, dy = 0 }: HandProps = {}) => (
 // Thumbs-up and open hands are drawn upright (thumb toward his body), then pre-rotated so they sit
 // upright once the arm is raised.
 export const HandThumb = ({ c = C, dx = 0, dy = 0 }: HandProps = {}) => (
-  <Layer box={[130 + dx, 434 + dy, 65, 91]}>
+  <Layer box={[130 + dx, 434 + dy, 65, 77]}>
     <G x={dx} y={dy}>
       <G rotation={190} origin="168, 446">
         <Rect x={148} y={410} width={36} height={40} rx={13} fill={c.skin} />
@@ -125,12 +142,28 @@ export const HandThumb = ({ c = C, dx = 0, dy = 0 }: HandProps = {}) => (
         <Rect x={160} y={438.5} width={26} height={10} rx={5} fill={c.skin} />
         <Path d="M163 419.5 H188 M163 429.5 H187 M163 439 H184" stroke={c.skinDark} strokeWidth={1.8} strokeLinecap="round" />
         <G rotation={5} origin="178, 414">
-          <Rect x={170} y={374} width={17} height={42} rx={8.5} fill={c.skinLight} />
+          <Rect x={170} y={388} width={17} height={28} rx={8.5} fill={c.skinLight} />
           {/* thumb pad (palm side) faces the viewer, so no nail */}
-          <Ellipse cx={178} cy={386} rx={5.5} ry={9} fill={c.skin} opacity={0.55} />
-          <Path d="M183.5 379 Q186.5 392 183.5 405" stroke={c.skinShade} strokeWidth={2.5} fill="none" strokeLinecap="round" opacity={0.5} />
-          <Path d="M172 398 Q178 401 185 398" stroke={c.skinDark} strokeWidth={1.6} fill="none" strokeLinecap="round" />
+          <Ellipse cx={178} cy={396.5} rx={5} ry={5.5} fill={c.skin} opacity={0.55} />
+          <Path d="M183.5 393 Q186 399 183.5 406" stroke={c.skinShade} strokeWidth={2.5} fill="none" strokeLinecap="round" opacity={0.5} />
+          <Path d="M172.5 404 Q178 406.5 184.5 404" stroke={c.skinDark} strokeWidth={1.6} fill="none" strokeLinecap="round" />
         </G>
+      </G>
+    </G>
+  </Layer>
+);
+// Fist, palm side to the viewer, thumb folded across. Follows the line of the forearm.
+export const HandFist = ({ c = C, dx = 0, dy = 0 }: HandProps = {}) => (
+  <Layer box={[137 + dx, 437 + dy, 54, 58]}>
+    <G x={dx} y={dy}>
+      <G rotation={189} origin="168, 446">
+        <Rect x={149} y={410} width={37} height={38} rx={12} fill={c.skin} />
+        {[0, 1, 2, 3].map(i => (
+          <Rect key={i} x={148.5 + i * 9.4} y={i === 0 ? 406 : 403} width={9.4} height={25} rx={4.7} fill={i % 2 ? c.skin : c.skinLight} />
+        ))}
+        <Path d="M157.9 409 V425 M167.3 407 V425 M176.7 407 V425" stroke={c.skinDark} strokeWidth={1.5} strokeLinecap="round" opacity={0.6} />
+        <Rect x={159} y={425} width={30} height={11} rx={5.5} rotation={-8} origin="186, 432" fill={c.skinLight} />
+        <Path d="M162 438 Q173 438.5 184 435" stroke={c.skinDark} strokeWidth={1.5} fill="none" strokeLinecap="round" opacity={0.6} />
       </G>
     </G>
   </Layer>

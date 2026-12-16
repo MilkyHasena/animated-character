@@ -1,6 +1,6 @@
 # Animated character (React Native)
 
-Two animated mascots, a man and a woman, built from SVG and sharing one component. Each has a subtle idle loop that runs on its own (breathing, sway, blinks, glances), a mouth that speaks one movement per syllable, and seven reactions: **correct**, **wrong**, **wave**, **high five**, **clap**, **impatient** and **mic drop**. At rest both arms hang relaxed; the hand only goes on the hip in **impatient**.
+Two animated mascots, a man and a woman, built from SVG and sharing one component. Each has a subtle idle loop that runs on its own (breathing, sway, blinks, glances), a mouth that speaks one movement per syllable, and eight reactions: **correct**, **wrong**, **wave**, **high five**, **clap**, **impatient**, **mic drop** and **dance**. At rest both arms hang relaxed; the hand only goes on the hip in **impatient**.
 
 It's plain React Native code with no WebView and no image files. All motion runs on the UI thread through Reanimated.
 
@@ -96,6 +96,7 @@ await character.current?.say('Good morning', { duration }); // resolves when the
 | **Clap** | `ref.current.play('clap')` | 2.3 s | Celebration, e.g. finishing a lesson. Four claps in front of the chest; the palms meet on the centre line with a small burst each time. |
 | **Impatient** | `ref.current.play('impatient')` | 2.8 s | The user is taking a long time to answer. Hand on hip, one eyebrow up, flat mouth. Your app decides when; see below. |
 | **Mic drop** | `ref.current.play('micDrop')` | 4.0 s | Big wins: a perfect lesson, finishing a level, a long streak. Holds a mic out to the side with a smug look, pauses, drops it (it bounces on the floor and fades), then nods. Too long for after every answer. |
+| **Dance** | `ref.current.play('dance')` | 4.4 s | An achievement: a badge, a level up, a finished course. Six beats of side-to-side steps with the arms pumping, then a star jump and a landing with both arms up and sparkles. |
 | **Blink** | `ref.current.blink()` | 0.16 s | Rarely needed; idle already blinks. |
 | **Stop** | `ref.current.stop()` | instant | Cancels a running reaction and returns to rest, e.g. when leaving the screen. |
 
@@ -144,15 +145,20 @@ armR.value = withSequence(withTiming(30, { duration: 400 }), withTiming(0, { dur
 | `head`, `headY` | 0 | Head tilt (deg) and head bob (units). |
 | `upperY` | 0 | Moves the whole upper body up and down. |
 | `rigY`, `rigScaleX`, `rigScaleY`, `shadowScale` | 0, 1, 1, 1 | The whole character: jump, squash/stretch, and the ground shadow. |
+| `hipX`, `hipY` | 0 | Shifts the hips sideways, or dips them (positive = down). The feet stay planted and the legs adjust by themselves. |
+| `lean` | 0 | Tilts everything above the waist (deg). Keep it within about 4. |
+| `legL`, `legR` | 0 | Swings that leg outward from the hip (deg). |
+| `legLLift`, `legRLift` | 0 | How high that foot is off the floor. |
 | `hairScaleY` | 1 | Hair bounce. |
 | `browLY`, `browRY`, `browLRot`, `browRRot` | 0 | Eyebrow raise (negative = up) and tilt. |
 | `pupilY` | 0 | Look down (positive) or up. |
 | `mouth` | `MOUTH.smile` | Set it to `MOUTH.smile`, `grin`, `open`, `mid`, `sad`, `flat` or `smirk`. |
-| `hand` | `HAND.relaxed` | Left hand: `HAND.relaxed`, `thumb`, `open`, `clap`, `grip`, `opening` or `drop`. `grip` (fist around the mic), `opening` (half open) and `drop` (open, just let go) only look right with the arm in the mic-drop pose, `MIC_POSE` in `art.tsx`. |
-| `handR` | `HAND.relaxed` | Right hand: `HAND.relaxed` or `clap`. |
+| `hand` | `HAND.relaxed` | Left hand: `HAND.relaxed`, `thumb`, `open`, `clap`, `fist`, `grip`, `opening` or `drop`. `grip` (fist around the mic), `opening` (half open) and `drop` (open, just let go) only look right with the arm in the mic-drop pose, `MIC_POSE` in `art.tsx`. |
+| `handR` | `HAND.relaxed` | Right hand: `HAND.relaxed`, `open`, `clap` or `fist`. |
 | `eyes` | `EYES.open` | Set it to `EYES.open`, `happy`, `sad` or `cool` (half-closed). |
 | `mic` | 0 | Size of the mic in the left hand; 0 hides it, 1 is full size. |
 | `micY`, `micRot`, `micFade` | 0 | The dropped mic: how far it has fallen, how far it has tipped over (deg), and its opacity (0 hides it). |
+| `cheer` | 0 | Sparkles on both sides of the character (the end of the dance); play as it goes from 0 to 1. |
 | `thud` | 0 | The burst where the mic hits the floor; plays as it goes from 0 to 1. |
 
 `MOUTH`, `HAND` and `EYES` are exported from `Character.tsx`. Call `stop()` to put every part back to rest.
