@@ -13,7 +13,7 @@ import * as Art from './art';
 import { mouthBeats } from './speech';
 import * as WomanArt from './art-woman';
 
-export type Reaction = 'correct' | 'wrong' | 'wave' | 'highFive' | 'clap' | 'impatient';
+export type Reaction = 'correct' | 'wrong' | 'wave' | 'highFive' | 'clap' | 'impatient' | 'micDrop';
 export type Variant = 'man' | 'woman';
 
 export type CharacterProps = {
@@ -44,9 +44,9 @@ export type CharacterHandle = {
 };
 
 // Expression values used by `mouth`, `hand` and `eyes`.
-export const MOUTH = { smile: 0, grin: 1, open: 2, mid: 3, sad: 4, flat: 5 } as const;
-export const HAND = { relaxed: 0, thumb: 1, open: 2, clap: 3 } as const;
-export const EYES = { open: 0, happy: 1, sad: 2 } as const;
+export const MOUTH = { smile: 0, grin: 1, open: 2, mid: 3, sad: 4, flat: 5, smirk: 6 } as const;
+export const HAND = { relaxed: 0, thumb: 1, open: 2, clap: 3, grip: 4, drop: 5, opening: 6 } as const;
+export const EYES = { open: 0, happy: 1, sad: 2, cool: 3 } as const;
 
 // Reaction-controlled values with their resting value. Angles in degrees, distances in canvas units.
 const REST = {
@@ -54,6 +54,7 @@ const REST = {
   head: 0, headY: 0, hairScaleY: 1, armL: 0, forearmL: 0, armLScale: 1, armR: 0, forearmR: 0,
   browLY: 0, browRY: 0, browLRot: 0, browRRot: 0, pupilY: 0,
   spark1: 0, spark2: 0, spark3: 0, pop: 0,
+  mic: 0, micY: 0, micRot: 0, micFade: 0, thud: 0,
   mouth: MOUTH.smile as number, hand: HAND.relaxed as number, handR: HAND.relaxed as number, eyes: EYES.open as number,
 };
 export type CharacterParts = { [K in keyof typeof REST]: SharedValue<number> };
@@ -62,12 +63,13 @@ const ease = Easing.inOut(Easing.ease);
 // Reactions are answer feedback, so they play even with the phone's Reduce Motion setting on.
 // The idle loop does respect that setting.
 const always = ReduceMotion.Never;
-type Row = [offset: number, value: number];
+type Row = [offset: number, value: number, easing?: typeof ease];
+const gravity = Easing.in(Easing.quad), rise = Easing.out(Easing.quad);
 
-// Keyframe track: rows of [0..1 offset, value] spread over `duration` ms.
+// Keyframe track: rows of [0..1 offset, value, optional easing] spread over `duration` ms.
 function track(sv: SharedValue<number>, duration: number, rows: Row[], delay = 0) {
   sv.value = rows[0][1];
-  const steps = rows.slice(1).map(([o, v], i) => withTiming(v, { duration: (o - rows[i][0]) * duration, easing: ease, reduceMotion: always }));
+  const steps = rows.slice(1).map(([o, v, e], i) => withTiming(v, { duration: (o - rows[i][0]) * duration, easing: e ?? ease, reduceMotion: always }));
   sv.value = withDelay(delay, withSequence(always, ...steps), always);
 }
 
@@ -99,17 +101,22 @@ type XY = [x: number, y: number];
 type Rig = {
   shoulderL: XY; elbowL: XY; axis: number; neck: XY; hair: XY; eyes: XY; browL: XY; browR: XY;
   clap: XY; // where the palms meet in a clap
+  // mic drop: the held mic's scale pivot (in the forearm's own canvas units), where the mic is when
+  // it is let go, and where it hits the floor
+  micGrip: XY; micDrop: XY; thud: XY;
   sparks: { cx: number; cy: number; r: number }[];
 };
 const RIGS: Record<Variant, Rig> = {
   man: {
     shoulderL: [190, 320], elbowL: [170, 386], axis: 255,
     neck: [255, 268], hair: [255, 130], eyes: [254, 190], browL: [219, 154], browR: [289, 154], clap: [255, 330],
+    micGrip: [161.5, 463.6], micDrop: [45.7, 318.1], thud: [64, 682],
     sparks: [{ cx: 92, cy: 262, r: 11 }, { cx: 118, cy: 222, r: 8 }, { cx: 84, cy: 300, r: 7 }],
   },
   woman: {
     shoulderL: [196, 350], elbowL: [172, 410], axis: 256,
     neck: [256, 318], hair: [256, 150], eyes: [256, 241], browL: [220, 205], browR: [292, 205], clap: [256, 355],
+    micGrip: [163.5, 487.6], micDrop: [55.2, 341.8], thud: [73, 682],
     sparks: [{ cx: 94, cy: 286, r: 11 }, { cx: 120, cy: 246, r: 8 }, { cx: 86, cy: 324, r: 7 }],
   },
 };
@@ -150,6 +157,8 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
     browLRot: useSharedValue(REST.browLRot), browRRot: useSharedValue(REST.browRRot),
     pupilY: useSharedValue(REST.pupilY),
     spark1: useSharedValue(REST.spark1), spark2: useSharedValue(REST.spark2), spark3: useSharedValue(REST.spark3), pop: useSharedValue(REST.pop),
+    mic: useSharedValue(REST.mic), micY: useSharedValue(REST.micY), micRot: useSharedValue(REST.micRot),
+    micFade: useSharedValue(REST.micFade), thud: useSharedValue(REST.thud),
     mouth: useSharedValue(REST.mouth), hand: useSharedValue(REST.hand), handR: useSharedValue(REST.handR), eyes: useSharedValue(REST.eyes),
   };
   const p = parts;
@@ -177,6 +186,14 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
   const sForearmR = useAnimatedStyle(() => ({ transform: pivot(k, rig.elbowL[0], rig.elbowL[1], [{ rotate: `${p.forearmR.value}deg` }]) as any }));
   const sArmL = useAnimatedStyle(() => ({ transform: pivot(k, rig.shoulderL[0], rig.shoulderL[1], [{ rotate: `${iArmL.value + p.armL.value}deg` }, { scale: p.armLScale.value }]) as any }));
   const sForearmL = useAnimatedStyle(() => ({ transform: pivot(k, rig.elbowL[0], rig.elbowL[1], [{ rotate: `${p.forearmL.value}deg` }]) as any }));
+  const sMicHeld = useAnimatedStyle(() => ({
+    opacity: p.mic.value > 0 ? 1 : 0,
+    transform: pivot(k, rig.micGrip[0], rig.micGrip[1], [{ scale: Math.max(p.mic.value, 0.001) }]) as any,
+  }));
+  const sMicFall = useAnimatedStyle(() => ({
+    opacity: p.micFade.value,
+    transform: [{ translateY: p.micY.value * k }, ...pivot(k, rig.micDrop[0], rig.micDrop[1], [{ rotate: `${p.micRot.value}deg` }])] as any,
+  }));
   const sHead = useAnimatedStyle(() => ({
     transform: [{ translateY: (iHeadY.value + p.headY.value) * k },
       ...pivot(k, rig.neck[0], rig.neck[1], [{ rotate: `${iHeadRot.value + p.head.value}deg` }])] as any,
@@ -313,6 +330,8 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
       <Part style={sShadow}><Art.Shadow /></Part>
       <Part style={sRig}>
         <A.Legs />
+        {/* the dropped mic, behind the arm so it falls out from under the opening fingers */}
+        <Part style={sMicFall}><Art.Mic x={rig.micDrop[0]} y={rig.micDrop[1]} /></Part>
         <Part style={sUpper}>
           <A.Torso />
           <Part style={mirror}>
@@ -334,11 +353,13 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
             <Swap value={p.mouth} is={MOUTH.mid}><A.MouthMid /></Swap>
             <Swap value={p.mouth} is={MOUTH.sad}><A.MouthSad /></Swap>
             <Swap value={p.mouth} is={MOUTH.flat}><A.MouthFlat /></Swap>
+            <Swap value={p.mouth} is={MOUTH.smirk}><A.MouthSmirk /></Swap>
             <Swap value={p.eyes} not={EYES.happy}>
               <Part style={sEyes}>
                 <A.EyeWhites />
                 <Part style={sPupils}><A.Pupils /></Part>
                 <Swap value={p.eyes} is={EYES.sad}><A.SadLids /></Swap>
+                <Swap value={p.eyes} is={EYES.cool}><A.CoolLids /></Swap>
                 <A.EyeOutlines />
               </Part>
             </Swap>
@@ -352,15 +373,20 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
             <A.ArmLUpper />
             <Part style={sForearmL}>
               <A.ForearmL />
+              <Part style={sMicHeld}><A.MicHeld /></Part>
               <Swap value={p.hand} is={HAND.relaxed}><A.HandRelaxed /></Swap>
               <Swap value={p.hand} is={HAND.thumb}><A.HandThumb /></Swap>
               <Swap value={p.hand} is={HAND.open}><A.HandOpen /></Swap>
               <Swap value={p.hand} is={HAND.clap}><A.HandClap /></Swap>
+              <Swap value={p.hand} is={HAND.grip}><A.HandGrip /></Swap>
+              <Swap value={p.hand} is={HAND.opening}><A.HandOpening /></Swap>
+              <Swap value={p.hand} is={HAND.drop}><A.HandDrop /></Swap>
               <A.CuffL />
             </Part>
           </Part>
           <ClapPop p={p.pop} k={k} at={rig.clap} />
         </Part>
+        <ClapPop p={p.thud} k={k} at={rig.thud} />
         <Sparkle p={p.spark1} k={k} {...rig.sparks[0]} />
         <Sparkle p={p.spark2} k={k} {...rig.sparks[1]} />
         <Sparkle p={p.spark3} k={k} {...rig.sparks[2]} />
@@ -521,9 +547,10 @@ type Angles = {
   raise: number; raiseFore: number; hip: number; hipFore: number;
   clapOpen: number; clapOpenFore: number; clapShut: number; clapShutFore: number; // arm, forearm
   jump: number; hop: number; hair: number;
+  micFall: number; // how far the dropped mic falls to reach the floor
 };
 
-const shared = (a: Angles): Pick<ReactionSet, 'highFive' | 'clap' | 'impatient'> => ({
+const shared = (a: Angles): Pick<ReactionSet, 'highFive' | 'clap' | 'impatient' | 'micDrop'> => ({
   // Crouches, jumps with the open palm going up, slaps toward the user at the top of the jump,
   // lands with a squash (plus a small second hop for her), then lowers the hand.
   highFive: p => {
@@ -587,6 +614,50 @@ const shared = (a: Angles): Pick<ReactionSet, 'highFive' | 'clap' | 'impatient'>
     };
   },
 
+  // Mic drop: arm out to the side, a mic pops into the hand, a long cool pause with a smirk and half-closed
+  // eyes, then the hand opens, the mic falls, bounces and fades, and a slow nod.
+  micDrop: p => {
+    const d = 4000;
+    const { arm: A, fore: F } = Art.MIC_POSE; // the grip and drop hands are drawn for this pose
+    const R = 0.58, L = 0.67; // the hand lets go at R; the mic hits the floor at L
+    const D = a.micFall;
+    track(p.armL, d, [[0, 0], [0.06, -6], [0.17, A + 5], [0.22, A], [0.7, A], [0.9, 0]]);
+    // the fingers flick open as it lets go
+    track(p.forearmL, d, [[0, 0], [0.06, 0], [0.17, F + 6], [0.22, F], [R, F], [R + 0.04, F + 5], [0.7, F], [0.9, 0]]);
+    // the mic pops into the hand and is held still through the pause
+    track(p.mic, d, [[0, 0], [0.15, 0], [0.19, 1.2], [0.23, 1], [R, 1], [R, 0]]);
+    [p.spark1, p.spark2, p.spark3].forEach((s, i) => track(s, 600, [[0, 0], [1, 1]], 620 + i * 80));
+    // the falling mic takes over from the held one: falls (speeding up), tips over, bounces twice, fades
+    track(p.micFade, d, [[0, 0], [R, 0], [R, 1], [0.85, 1], [0.97, 0]]);
+    track(p.micY, d, [[0, 0], [R, 0], [L, D, gravity], [L + 0.04, D - 14, rise], [L + 0.08, D, gravity], [L + 0.1, D - 4, rise], [L + 0.12, D, gravity]]);
+    track(p.micRot, d, [[0, 0], [R, 0], [L, 70, gravity], [L + 0.04, 76], [L + 0.08, 86], [L + 0.12, 82]]);
+    track(p.thud, d, [[0, 0], [L, 0], [L + 0.1, 1], [L + 0.1, 0]]);
+    // chin up and tilted through the pause, then one slow nod after the mic lands
+    track(p.head, d, [[0, 0], [0.2, 3], [R, 4], [0.8, 2], [0.94, 0], [1, 0]]);
+    track(p.headY, d, [[0, 0], [0.2, -2], [0.5, -4], [L, -4], [0.74, 5], [0.81, -1], [0.87, 2], [0.94, 0], [1, 0]]);
+    track(p.hairScaleY, d, [[0, 1], [0.2, 1 + a.hair / 2], [L, 1 + a.hair / 2], [0.74, 1 - a.hair], [0.81, 1 + a.hair / 2], [0.87, 1 - a.hair / 4], [0.94, 1], [1, 1]]);
+    // a little shoulder shrug just before letting go (hers only: hop is 0 for him)
+    track(p.upperY, d, [[0, 0], [0.5, 0], [0.54, -a.hop / 3], [R, 0], [1, 0]]);
+    // one eyebrow up, with a wiggle halfway through the pause
+    track(p.browRY, d, [[0, 0], [0.12, -7], [0.36, -7], [0.4, -11], [0.44, -7], [0.9, -7], [1, 0]]);
+    const hold = (v: number): Row[] => [[0, 0], [0.12, v], [0.9, v], [1, 0]];
+    track(p.browLY, d, hold(1));
+    track(p.browLRot, d, hold(-4));
+    return {
+      duration: d,
+      cues: [
+        [100, () => { p.mouth.value = MOUTH.smirk; }],
+        [250, () => { p.eyes.value = EYES.cool; }],
+        [0.15 * d, () => { p.hand.value = HAND.grip; }],
+        [R * d, () => { p.hand.value = HAND.opening; }],
+        [R * d + 100, () => { p.hand.value = HAND.drop; }],
+        [0.8 * d, () => { p.hand.value = HAND.relaxed; }],
+        [0.93 * d, () => { p.eyes.value = EYES.open; }],
+        [0.96 * d, () => { p.mouth.value = MOUTH.smile; }],
+      ],
+    };
+  },
+
   // Waiting for an answer: hand on hip, one eyebrow up, flat mouth, head tilt.
   impatient: p => {
     const d = 2800;
@@ -609,8 +680,8 @@ const shared = (a: Angles): Pick<ReactionSet, 'highFive' | 'clap' | 'impatient'>
 });
 
 const REACTIONS: Record<Variant, ReactionSet> = {
-  man: { ...MAN, ...shared({ raise: 40, raiseFore: 130, clapOpen: 0, clapOpenFore: -96, clapShut: -13.5, clapShutFore: -81.5, hip: 20, hipFore: -52, jump: 28, hop: 0, hair: 0.03 }) },
-  woman: { ...WOMAN, ...shared({ raise: 52, raiseFore: 116, clapOpen: 0, clapOpenFore: -97, clapShut: -13.75, clapShutFore: -81.25, hip: 20, hipFore: -50, jump: 38, hop: 12, hair: 0.1 }) },
+  man: { ...MAN, ...shared({ raise: 40, raiseFore: 130, clapOpen: 0, clapOpenFore: -96, clapShut: -13.5, clapShutFore: -81.5, hip: 20, hipFore: -52, jump: 28, hop: 0, hair: 0.03, micFall: 358 }) },
+  woman: { ...WOMAN, ...shared({ raise: 52, raiseFore: 116, clapOpen: 0, clapOpenFore: -97, clapShut: -13.75, clapShutFore: -81.25, hip: 20, hipFore: -50, jump: 38, hop: 12, hair: 0.1, micFall: 334.5 }) },
 };
 
 const styles = StyleSheet.create({ noTouch: { pointerEvents: 'none' } });

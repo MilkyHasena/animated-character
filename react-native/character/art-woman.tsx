@@ -85,6 +85,10 @@ export const HandRelaxed = () => <Shared.HandRelaxed {...HAND_L} />;
 export const HandThumb = () => <Shared.HandThumb {...HAND_L} />;
 export const HandOpen = () => <Shared.HandOpen {...HAND_L} />;
 export const HandClap = () => <Shared.HandClap {...HAND_L} />;
+export const HandGrip = () => <Shared.HandGrip {...HAND_L} />;
+export const HandOpening = () => <Shared.HandOpening {...HAND_L} />;
+export const HandDrop = () => <Shared.HandDrop {...HAND_L} />;
+export const MicHeld = () => <Shared.MicHeld dx={HAND_L.dx} dy={HAND_L.dy} />;
 
 // ---- head ----
 const HAIRLINE: [number, number, number][] = [
@@ -143,6 +147,12 @@ export const MouthFlat = () => (
 export const MouthSad = () => (
   <Layer box={[235, 283, 42, 16]}><Path d="M240 294 Q256 281 272 294" stroke={C.mouth} strokeWidth={4.5} fill="none" strokeLinecap="round" /></Layer>
 );
+export const MouthSmirk = () => (
+  <Layer box={[236, 273, 48, 23]}>
+    <Path d="M241 289 Q255 292 268 288 Q273 286 276 280.5" stroke={C.mouth} strokeWidth={4.5} fill="none" strokeLinecap="round" />
+    <Path d="M275 277 Q280.5 280 279.5 286.5" stroke={C.skinDark} strokeWidth={2.5} fill="none" strokeLinecap="round" />
+  </Layer>
+);
 
 const EYES = [222, 290];
 export const EyeWhites = () => (
@@ -166,6 +176,16 @@ export const SadLids = () => (
       <G key={cx}>
         <Path d={`M${cx - 18} 235 Q${cx} 241 ${cx + 18} 235 A19 19 0 0 0 ${cx - 18} 235Z`} fill={C.neck} />
         <Path d={`M${cx - 18} 235 Q${cx} 241 ${cx + 18} 235`} stroke={C.eyeLine} strokeWidth={4} fill="none" strokeLinecap="round" />
+      </G>
+    ))}
+  </Layer>
+);
+export const CoolLids = () => (
+  <Layer box={[200, 218, 112, 28]}>
+    {EYES.map(cx => (
+      <G key={cx}>
+        <Path d={`M${cx - 19} 240 Q${cx} 243 ${cx + 19} 240 A19 19 0 0 0 ${cx - 19} 240Z`} fill={C.neck} />
+        <Path d={`M${cx - 19} 240 Q${cx} 243 ${cx + 19} 240`} stroke={C.eyeLine} strokeWidth={4} fill="none" strokeLinecap="round" />
       </G>
     ))}
   </Layer>

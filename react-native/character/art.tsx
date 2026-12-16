@@ -153,6 +153,87 @@ export const HandOpen = ({ c = C, dx = 0, dy = 0 }: HandProps = {}) => (
   </Layer>
 );
 
+// ---- mic drop ----
+// The arm pose the mic-drop hands are drawn for: arm held out to the side, forearm slightly up.
+// The hands and the held mic below are drawn the way they look in that pose, then turned back by
+// the pose's total angle so they come out right once the arm is in it.
+export const MIC_POSE = { arm: 62, fore: 33 };
+const MIC_TURN = -(MIC_POSE.arm + MIC_POSE.fore);
+const MIC = { head: '#cfd6dd', mesh: '#97a3af', shine: '#ffffff', band: '#3b4048', handle: '#2b2f36', handleShine: '#4d5560' };
+
+// Handheld mic, head up, centred on (x, y): head top at y-36, handle end at y+35.
+const MicShape = ({ x, y }: { x: number; y: number }) => (
+  <>
+    <Path d={`M${x - 6.5} ${y - 10} L${x - 4} ${y + 31} Q${x} ${y + 36} ${x + 4} ${y + 31} L${x + 6.5} ${y - 10}Z`} fill={MIC.handle} />
+    <Path d={`M${x - 2.5} ${y - 6} L${x - 1.5} ${y + 28}`} stroke={MIC.handleShine} strokeWidth={2} strokeLinecap="round" />
+    <Circle cx={x} cy={y - 24} r={12} fill={MIC.head} />
+    <Path d={`M${x - 11} ${y - 28} Q${x} ${y - 25} ${x + 11} ${y - 28} M${x - 11} ${y - 20} Q${x} ${y - 17} ${x + 11} ${y - 20} M${x - 5} ${y - 35} Q${x - 7} ${y - 24} ${x - 5} ${y - 13} M${x + 5} ${y - 35} Q${x + 7} ${y - 24} ${x + 5} ${y - 13}`}
+      stroke={MIC.mesh} strokeWidth={1.4} fill="none" />
+    <Circle cx={x - 4.5} cy={y - 29} r={3} fill={MIC.shine} opacity={0.7} />
+    <Rect x={x - 8} y={y - 14} width={16} height={7} rx={2} fill={MIC.band} />
+  </>
+);
+// The mic on its own (falling), centred on (x, y) in canvas units.
+export const Mic = ({ x, y }: { x: number; y: number }) => (
+  <Layer box={[x - 14, y - 38, 28, 76]}><MicShape x={x} y={y} /></Layer>
+);
+// The mic in the hand, sitting in the fist of HandGrip.
+export const MicHeld = ({ dx = 0, dy = 0 }: { dx?: number; dy?: number } = {}) => (
+  <Layer box={[121 + dx, 445 + dy, 78, 36]}>
+    <G x={dx} y={dy}>
+      <G rotation={MIC_TURN} origin="168, 446"><MicShape x={151} y={438} /></G>
+    </G>
+  </Layer>
+);
+// Fist around the mic handle, seen from the front: four curled fingers stacked across the handle,
+// thumb over the top. Drawn as it looks in MIC_POSE (forearm pointing left, wrist at (168, 446)).
+export const HandGrip = ({ c = C, dx = 0, dy = 0 }: HandProps = {}) => (
+  <Layer box={[144 + dx, 439 + dy, 44, 44]}>
+    <G x={dx} y={dy}>
+      <G rotation={MIC_TURN} origin="168, 446">
+        <Rect x={140} y={431} width={30} height={30} rx={11} fill={c.skin} />
+        {[0, 1, 2, 3].map(i => (
+          <Rect key={i} x={135} y={431.5 + i * 7.25} width={25} height={7.5} rx={3.75} fill={i % 2 ? c.skin : c.skinLight} />
+        ))}
+        <Path d="M138 438.8 H157 M138 446 H157 M138 453.3 H157" stroke={c.skinDark} strokeWidth={1.5} strokeLinecap="round" opacity={0.6} />
+        <Rect x={139} y={426} width={25} height={8.5} rx={4.25} fill={c.skinLight} />
+        <Path d="M161 428 Q163 430 161 433" stroke={c.skinDark} strokeWidth={1.4} fill="none" strokeLinecap="round" opacity={0.6} />
+      </G>
+    </G>
+  </Layer>
+);
+// The fist opening: the hand stays exactly where the fist was (the same 30 x 30 block at the cuff) and
+// only the fingers and thumb uncurl from its outer edge. Each finger is [base x, base y, angle, length];
+// the angle is clockwise from pointing straight down, so bigger angles point further out to the side.
+type Finger = [x: number, y: number, deg: number, len: number];
+const finger = ([x, y, deg, len]: Finger, w: number, fill: string) => (
+  <Rect key={`${x},${y}`} x={x - w / 2} y={y} width={w} height={len} rx={w / 2} rotation={deg} origin={`${x}, ${y}`} fill={fill} />
+);
+const LetGo = ({ c, dx, dy, fingers, thumb }: Required<HandProps> & { fingers: Finger[]; thumb: Finger }) => (
+  <G x={dx} y={dy}>
+    <G rotation={MIC_TURN} origin="168, 446">
+      {fingers.map((f, i) => finger(f, 8.5, i % 2 ? c.skin : c.skinLight))}
+      <Rect x={140} y={431} width={30} height={30} rx={11} fill={c.skin} />
+      {finger(thumb, 9.5, c.skinLight)}
+      <Path d="M147 441 Q156 446 164 442 M148 451 Q156 455 164 451" stroke={c.skinDark} strokeWidth={1.5} fill="none" strokeLinecap="round" opacity={0.6} />
+    </G>
+  </G>
+);
+// Half open, for a moment as the mic slips out: short fingers hanging down, thumb lifting.
+export const HandOpening = ({ c = C, dx = 0, dy = 0 }: HandProps = {}) => (
+  <Layer box={[137 + dx, 438 + dy, 60, 43]}>
+    <LetGo c={c} dx={dx} dy={dy} thumb={[150, 434, 160, 15]}
+      fingers={[[146, 438, 12, 15], [145, 445, 6, 16], [146, 452, 0, 15], [149, 457, -6, 12]]} />
+  </Layer>
+);
+// Fully open after letting go: fingers spread down and out, thumb pointing up and out.
+export const HandDrop = ({ c = C, dx = 0, dy = 0 }: HandProps = {}) => (
+  <Layer box={[136 + dx, 438 + dy, 71, 59]}>
+    <LetGo c={c} dx={dx} dy={dy} thumb={[150, 434, 140, 18]}
+      fingers={[[146, 438, 56, 25], [145, 445, 44, 27], [146, 452, 32, 25], [149, 457, 20, 20]]} />
+  </Layer>
+);
+
 // Clapping hand, fingers up: flat palm edge on the inside (x 177, toward his body's centre) so the two
 // hands meet along one line, thumb on the outside. Drawn upright and pre-rotated to sit upright
 // when the forearm is folded across the chest.
@@ -220,6 +301,13 @@ export const MouthFlat = () => (
 export const MouthSad = () => (
   <Layer box={[236, 241, 38, 15]}><Path d="M241 251 Q255 240 269 251" stroke="#5a2216" strokeWidth={4.5} fill="none" strokeLinecap="round" /></Layer>
 );
+// One-sided smile for the mic drop: the corner on the viewer's right curls up, with a little dimple.
+export const MouthSmirk = () => (
+  <Layer box={[236, 232, 46, 23]}>
+    <Path d="M241 248 Q254 251 266 247 Q271 245 274 239.5" stroke={C.mouth} strokeWidth={4.5} fill="none" strokeLinecap="round" />
+    <Path d="M273 236 Q278.5 239 277.5 245.5" stroke={C.skinDark} strokeWidth={2.5} fill="none" strokeLinecap="round" />
+  </Layer>
+);
 
 export const EyeWhites = () => (
   <Layer box={[197, 167, 114, 46]}><Circle cx={220} cy={190} r={21} fill="#fff" /><Circle cx={288} cy={190} r={21} fill="#fff" /></Layer>
@@ -244,6 +332,17 @@ export const SadLids = () => (
       <G key={cx}>
         <Path d={`M${cx - 20.1} 184 Q${cx} 190 ${cx + 20.1} 184 A21 21 0 0 0 ${cx - 20.1} 184Z`} fill={C.neck} />
         <Path d={`M${cx - 20.1} 184 Q${cx} 190 ${cx + 20.1} 184`} stroke={C.eyeLine} strokeWidth={4} fill="none" strokeLinecap="round" />
+      </G>
+    ))}
+  </Layer>
+);
+// Half-closed "too cool" lids for the mic drop: each lid comes down to the middle of the eye.
+export const CoolLids = () => (
+  <Layer box={[195, 165, 118, 32]}>
+    {[220, 288].map(cx => (
+      <G key={cx}>
+        <Path d={`M${cx - 21} 189 Q${cx} 192 ${cx + 21} 189 A21 21 0 0 0 ${cx - 21} 189Z`} fill={C.neck} />
+        <Path d={`M${cx - 21} 189 Q${cx} 192 ${cx + 21} 189`} stroke={C.eyeLine} strokeWidth={4} fill="none" strokeLinecap="round" />
       </G>
     ))}
   </Layer>

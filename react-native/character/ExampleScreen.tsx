@@ -27,6 +27,7 @@ export default function ExampleScreen() {
         <Button label="High five" onPress={() => character.current?.play('highFive')} />
         <Button label="Clap" onPress={() => character.current?.play('clap')} />
         <Button label="Impatient" onPress={() => character.current?.play('impatient')} />
+        <Button label="Mic drop" onPress={() => character.current?.play('micDrop')} />
         <Button label='Say "Hi"' onPress={() => character.current?.say('Hi')} />
         <Button label='Say "ሰላም"' onPress={() => character.current?.say('ሰላም')} />
         <Button label='Say a sentence' onPress={() => character.current?.say('Good morning, how are you today?')} />
