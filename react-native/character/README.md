@@ -90,7 +90,9 @@ await character.current?.say('Good morning', { duration }); // resolves when the
 | **Speaking** | `ref.current.say(text, { duration })` | the clip's length | Whenever the character says something. See Speaking above. |
 | **Talking** | `talking={true}` / `talking={false}` | while true | Older, continuous mouth flapping. Prefer `say()`. |
 | **Correct** | `ref.current.play('correct')` | 2.0 s | The user answered correctly. |
-| **Wrong** | `ref.current.play('wrong')` | 1.9 s | The user answered incorrectly. |
+| **Wrong** | `ref.current.play('wrong')` | 1.9–2.7 s | The user answered incorrectly. Takes turns between the two animations below, so it doesn't get repetitive. |
+| **Head shake** | `ref.current.play('headShake')` | 1.9 s | The first wrong-answer animation on its own: head shake and a sad face. |
+| **Facepalm** | `ref.current.play('facepalm')` | 2.7 s | The second one on its own: mouth shut, a hand over the face, then a shy smile. |
 | **Wave** | `ref.current.play('wave')` | 2.1 s | A greeting, e.g. lesson start or an empty state. |
 | **High five** | `ref.current.play('highFive')` | 2.1 s | A reward, e.g. after a streak of correct answers. Crouches, jumps and slaps an open palm toward the user at the top of the jump, then lands. |
 | **Clap** | `ref.current.play('clap')` | 2.3 s | Celebration, e.g. finishing a lesson. Four claps in front of the chest; the palms meet on the centre line with a small burst each time. |
@@ -153,9 +155,9 @@ armR.value = withSequence(withTiming(30, { duration: 400 }), withTiming(0, { dur
 | `browLY`, `browRY`, `browLRot`, `browRRot` | 0 | Eyebrow raise (negative = up) and tilt. |
 | `pupilY` | 0 | Look down (positive) or up. |
 | `mouth` | `MOUTH.smile` | Set it to `MOUTH.smile`, `grin`, `open`, `mid`, `sad`, `flat` or `smirk`. |
-| `hand` | `HAND.relaxed` | Left hand: `HAND.relaxed`, `thumb`, `open`, `clap`, `fist`, `grip`, `opening` or `drop`. `grip` (fist around the mic), `opening` (half open) and `drop` (open, just let go) only look right with the arm in the mic-drop pose, `MIC_POSE` in `art.tsx`. |
+| `hand` | `HAND.relaxed` | Left hand: `HAND.relaxed`, `thumb`, `open`, `clap`, `fist`, `grip`, `opening`, `drop` or `face`. `grip` (fist around the mic), `opening` (half open) and `drop` (open, just let go) only look right with the arm in the mic-drop pose, `MIC_POSE` in `art.tsx`. |
 | `handR` | `HAND.relaxed` | Right hand: `HAND.relaxed`, `open`, `clap` or `fist`. |
-| `eyes` | `EYES.open` | Set it to `EYES.open`, `happy`, `sad` or `cool` (half-closed). |
+| `eyes` | `EYES.open` | Set it to `EYES.open`, `happy`, `sad`, `cool` (half-closed) or `shut` (squeezed tight). |
 | `mic` | 0 | Size of the mic in the left hand; 0 hides it, 1 is full size. |
 | `micY`, `micRot`, `micFade` | 0 | The dropped mic: how far it has fallen, how far it has tipped over (deg), and its opacity (0 hides it). |
 | `cheer` | 0 | Sparkles on both sides of the character (the end of the dance); play as it goes from 0 to 1. |

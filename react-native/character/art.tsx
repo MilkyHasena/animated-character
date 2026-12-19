@@ -152,6 +152,32 @@ export const HandThumb = ({ c = C, dx = 0, dy = 0 }: HandProps = {}) => (
     </G>
   </Layer>
 );
+// Back of the hand, for covering the face: fingers together, thumb on the outer side. It lies on skin of the
+// same colour, so a darker edge is drawn underneath to keep it readable.
+export const HandFace = ({ c = C, dx = 0, dy = 0 }: HandProps = {}) => {
+  const tips = [385, 379, 382, 391];
+  return (
+    <Layer box={[136 + dx, 435 + dy, 73, 86]}>
+      <G x={dx} y={dy}>
+        <G rotation={185} origin="168, 446">
+          {[c.skinDark, c.skin].map((fill, pass) => {
+            const e = pass ? 0 : 2; // first pass is the edge, 2 units bigger all round
+            return (
+              <G key={pass}>
+                <Line x1={153} y1={434} x2={137} y2={414} stroke={fill} strokeWidth={11 + 2 * e} strokeLinecap="round" />
+                {tips.map((y, i) => <Rect key={y} x={148.5 + i * 9.4 - e} y={y - e} width={9.6 + 2 * e} height={46 + 2 * e} rx={4.8 + e} fill={fill} />)}
+                <Rect x={148.5 - e} y={410 - e} width={38 + 2 * e} height={38 + 2 * e} rx={12} fill={fill} />
+              </G>
+            );
+          })}
+          <Path d="M158 393 V416 M167.4 390 V416 M176.8 395 V416" stroke={c.skinDark} strokeWidth={1.6} strokeLinecap="round" opacity={0.7} />
+          {tips.map((y, i) => <Rect key={y} x={150.8 + i * 9.4} y={y + 2.5} width={5} height={6.5} rx={2.4} fill={c.nail} />)}
+          <Path d="M151 417 q2.5 -2.5 5 0 M160.4 416 q2.5 -2.5 5 0 M169.8 416 q2.5 -2.5 5 0 M179.2 418 q2.5 -2.5 5 0" stroke={c.skinDark} strokeWidth={1.5} fill="none" strokeLinecap="round" opacity={0.6} />
+        </G>
+      </G>
+    </Layer>
+  );
+};
 // Fist, palm side to the viewer, thumb folded across. Follows the line of the forearm.
 export const HandFist = ({ c = C, dx = 0, dy = 0 }: HandProps = {}) => (
   <Layer box={[137 + dx, 437 + dy, 54, 58]}>
@@ -390,6 +416,10 @@ export const EyeOutlines = () => (
     <Path d={`M270.2 175 Q288 178 305.8 175 A23.3 23.3 0 0 0 270.2 175Z`} fill={C.skin} />
     <Path d="M270.2 175 Q288 178 305.8 175" stroke={C.eyeLine} strokeWidth={4.5} fill="none" strokeLinecap="round" />
   </Layer>
+);
+// Squeezed shut: > <
+export const EyesShut = () => (
+  <Layer box={[198, 174, 112, 34]}><Path d="M206 179 L232 191 L206 203 M302 179 L276 191 L302 203" stroke={C.eyeLine} strokeWidth={6} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Layer>
 );
 export const EyesHappy = () => (
   <Layer box={[197, 179, 114, 22]}><Path d="M202 196 Q220 172 238 196 M270 196 Q288 172 306 196" stroke={C.eyeLine} strokeWidth={6} fill="none" strokeLinecap="round" /></Layer>

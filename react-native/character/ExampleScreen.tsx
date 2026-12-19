@@ -23,6 +23,7 @@ export default function ExampleScreen() {
       <View style={styles.row}>
         <Button label="Correct" onPress={() => character.current?.play('correct')} />
         <Button label="Wrong" onPress={() => character.current?.play('wrong')} />
+        <Button label="Facepalm" onPress={() => character.current?.play('facepalm')} />
         <Button label="Wave" onPress={() => character.current?.play('wave')} />
         <Button label="High five" onPress={() => character.current?.play('highFive')} />
         <Button label="Clap" onPress={() => character.current?.play('clap')} />

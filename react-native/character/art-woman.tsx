@@ -100,6 +100,7 @@ export const CuffL = () => (
 );
 export const HandRelaxed = () => <Shared.HandRelaxed {...HAND_L} />;
 export const HandThumb = () => <Shared.HandThumb {...HAND_L} />;
+export const HandFace = () => <Shared.HandFace {...HAND_L} />;
 export const HandFist = () => <Shared.HandFist {...HAND_L} />;
 export const HandOpen = () => <Shared.HandOpen {...HAND_L} />;
 export const HandClap = () => <Shared.HandClap {...HAND_L} />;
@@ -219,6 +220,11 @@ export const EyeOutlines = () => (
     {/* lashes at the outer corners */}
     <Path d="M203 232 L196 228 M201 239 L194 238 M207 226 L201 220 M309 232 L316 228 M311 239 L318 238 M305 226 L311 220"
       stroke={C.eyeLine} strokeWidth={3} strokeLinecap="round" />
+  </Layer>
+);
+export const EyesShut = () => (
+  <Layer box={[195, 225, 122, 34]}>
+    <Path d="M208 230 L234 242 L208 254 M304 230 L278 242 L304 254" stroke={C.eyeLine} strokeWidth={6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
   </Layer>
 );
 export const EyesHappy = () => (
