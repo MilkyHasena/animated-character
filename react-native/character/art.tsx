@@ -3,6 +3,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
+import type { Shape } from './speech';
 
 export const VIEW_W = 512;
 export const VIEW_H = 720;
@@ -360,6 +361,58 @@ export const MouthFlat = () => (
 export const MouthSad = () => (
   <Layer box={[236, 241, 38, 15]}><Path d="M241 251 Q255 240 269 251" stroke="#5a2216" strokeWidth={4.5} fill="none" strokeLinecap="round" /></Layer>
 );
+// Mouth shapes for speech. Drawn around (0, 0), then placed and sized for each character's face.
+type Talk = { x: number; y: number; s: number; c: { mouth: string; tongue: string; skinDark: string }; shape: Shape };
+// The part of an ellipse above (or below) the height y: teeth at the top of a mouth, tongue at the bottom.
+const slice = (rx: number, ry: number, y: number, top: boolean) => {
+  const x = rx * Math.sqrt(1 - (y / ry) ** 2);
+  return `M${-x} ${y} A${rx} ${ry} 0 0 ${top ? 1 : 0} ${x} ${y}Z`;
+};
+// rx, ry = size of the opening; teeth / lower / tongue = height where the upper teeth end, the lower teeth or
+// the tongue begin; lips = thickness of the pushed-out lips
+const OPENINGS: Partial<Record<Shape, { rx: number; ry: number; teeth?: number; lower?: number; tongue?: number; lips?: number }>> = {
+  ah: { rx: 14, ry: 13, teeth: -7.5, tongue: 5 },
+  ee: { rx: 17, ry: 7.5, teeth: -1.5, tongue: 4 },
+  teeth: { rx: 13, ry: 6.5, teeth: -0.8, lower: 1.4 },
+  tongue: { rx: 12, ry: 8, teeth: -4 },
+  uh: { rx: 11, ry: 6, teeth: -2.5 },
+  oh: { rx: 9, ry: 10.5, tongue: 5, lips: 3 },
+  oo: { rx: 5, ry: 5.5, lips: 3.5 },
+};
+export const TalkMouth = ({ x, y, s, c, shape }: Talk) => {
+  const o = OPENINGS[shape];
+  return (
+    <Layer box={[x - 20 * s, y - 16 * s, 40 * s, 32 * s]}>
+      <G transform={`translate(${x} ${y}) scale(${s})`}>
+        {o && (
+          <>
+            <Ellipse cx={0} cy={0} rx={o.rx} ry={o.ry} fill={c.mouth} stroke={c.skinDark} strokeWidth={o.lips ?? 0} />
+            {o.tongue !== undefined && <Path d={slice(o.rx, o.ry, o.tongue, false)} fill={c.tongue} />}
+            {o.teeth !== undefined && <Path d={slice(o.rx, o.ry, o.teeth, true)} fill="#fff" />}
+            {o.lower !== undefined && <Path d={slice(o.rx, o.ry, o.lower, false)} fill="#fff" />}
+            {!o.lips && <Ellipse cx={0} cy={0} rx={o.rx} ry={o.ry} fill="none" stroke={c.mouth} strokeWidth={2.5} />}
+            {/* tip of the tongue up behind the teeth */}
+            {shape === 'tongue' && <Ellipse cx={0} cy={1} rx={7} ry={5} fill={c.tongue} />}
+          </>
+        )}
+        {shape === 'closed' && (
+          <>
+            <Path d="M-11 0 Q0 2 11 0" stroke={c.mouth} strokeWidth={4.5} fill="none" strokeLinecap="round" />
+            <Path d="M-5 6.5 Q0 8 5 6.5" stroke={c.skinDark} strokeWidth={2.5} fill="none" strokeLinecap="round" />
+          </>
+        )}
+        {shape === 'teethLip' && (
+          <>
+            <Path d="M-12 -3 Q0 -6 12 -3 Q10 5 0 5 Q-10 5 -12 -3Z" fill={c.mouth} />
+            <Path d="M-9 -3.5 Q0 -5.5 9 -3.5 V1.5 H-9Z" fill="#fff" />
+            <Path d="M-9 4 Q0 6 9 4" stroke={c.skinDark} strokeWidth={4.5} fill="none" strokeLinecap="round" />
+          </>
+        )}
+      </G>
+    </Layer>
+  );
+};
+export const MouthTalk = ({ shape }: { shape: Shape }) => <TalkMouth x={255} y={246} s={1.15} c={C} shape={shape} />;
 // One-sided smile for the mic drop: the corner on the viewer's right curls up, with a little dimple.
 export const MouthSmirk = () => (
   <Layer box={[236, 232, 46, 23]}>

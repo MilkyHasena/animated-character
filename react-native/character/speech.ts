@@ -1,54 +1,181 @@
-// Turns text into mouth movements for Character.say(): one mouth opening per syllable, with a short
-// closed-mouth pause between words. Pure functions, no React, so they are easy to test.
+// Turns text into mouth shapes for Character.say(): text -> sounds -> shapes -> a timeline that fits the audio.
+// Pure functions, no React, so they are easy to test.
+import { SOUNDS_LIKE } from './words';
 
-// Ethiopic (Ge'ez) script: each letter is a syllable.
-const ETHIOPIC = /[ሀ-᎟ⶀ-⷟꬀-꬯]/;
-// Word breaks: spaces, punctuation, and the Ethiopic wordspace and punctuation marks (፡ ። ፣ ፤ ፥ ፦ ፧ ፨).
-const WORD_BREAK = /[\s፡-፨.,!?;:¡¿"'()[\]\-–—]+/u;
+// The mouth shapes used for speech (often called visemes), each shared by sounds that look the same on the lips.
+export type Shape =
+  | 'closed'   // m b p, and the pause between words
+  | 'teethLip' // f v
+  | 'tongue'   // l t d n th
+  | 'teeth'    // s z sh ch j
+  | 'uh'       // k g h, and the "uh" in "cup"
+  | 'ah' | 'ee' | 'oh' | 'oo';
 
-export function syllables(word: string): number {
-  if (ETHIOPIC.test(word)) {
-    // In the main Ethiopic block letters come in rows of 8 forms; the 6th form (ል, ም, ...) is usually a bare
-    // consonant with no vowel, so it doesn't open the mouth on its own.
-    const n = [...word].filter(ch => {
-      const cp = ch.codePointAt(0)!;
-      return ETHIOPIC.test(ch) && !(cp >= 0x1200 && cp <= 0x137f && (cp - 0x1200) % 8 === 5);
-    }).length;
-    return Math.max(1, n);
+// Words are first spelled out as sounds, one character each. Upper-case vowels are full length; e and u are the
+// short second half of a double vowel ("my" = Ae, "go" = Ou). weight = length relative to a full vowel.
+const SOUND: Record<string, { shape: Shape; weight: number; vowel?: true }> = {
+  A: { shape: 'ah', weight: 1, vowel: true }, E: { shape: 'ee', weight: 1, vowel: true },
+  O: { shape: 'oh', weight: 1, vowel: true }, U: { shape: 'oo', weight: 1, vowel: true },
+  h: { shape: 'uh', weight: 0.8, vowel: true }, e: { shape: 'ee', weight: 0.55 }, u: { shape: 'oo', weight: 0.55 },
+  M: { shape: 'closed', weight: 0.6 }, F: { shape: 'teethLip', weight: 0.6 }, S: { shape: 'teeth', weight: 0.55 },
+  L: { shape: 'tongue', weight: 0.5 }, K: { shape: 'uh', weight: 0.5 }, R: { shape: 'oo', weight: 0.5 },
+};
+
+// ---------- English ----------
+// Spelling rules, tried in order at each position; the first match wins. [spelling, sounds]
+const LONG = '(?=[^aeiouwxy](?:e[sdr]?|0l|ing)s?$)'; // a vowel made long by the ending: make, liked, table, making
+const ENGLISH = ([
+  // beginnings and endings
+  ['^kn', 'L'], ['^gn', 'L'], ['^wr', 'R'], ['^ps', 'S'], ['^wh(?=o)', 'K'], ['^gh', 'K'], ['^y', 'e'],
+  ['mb$', 'M'], ['tion', 'ShL'], ['[sc]ion', 'ShL'], ['ture$', 'Sh'], ['dge', 'S'], ['nge', 'LS'], ['0', 'h'],
+  // consonant pairs
+  ['sch', 'SK'], ['tch', 'S'], ['[cs]h', 'S'], ['ph', 'F'], ['th', 'L'], ['wh', 'R'], ['ck', 'K'], ['qu', 'KR'], ['ng', 'K'],
+  // vowel groups
+  ['eigh', 'Ee'], ['igh', 'Ae'], ['[ao]ugh', 'O'], ['eau', 'Ou'], ['oor', 'O'], ['ee|ea', 'E'], ['a[iy]|e[iy]', 'Ee'],
+  ['oo', 'U'], ['our|oar|ore?', 'O'], ['oa|oe', 'Ou'], ['ou|ow(?=[nde])', 'Au'], ['ow', 'Ou'], ['o[iy]', 'Oe'],
+  ['au|aw|a(?=l[kl])', 'O'], ['ie$|ie(?=[sd]$)', 'Ae'], ['ie', 'E'], ['ew|ui|ue', 'U'],
+  ['are$', 'Eh'], ['ar', 'A'], ['ere$|ear', 'Eh'], ['[eiu]re?(?![aeiou])', 'h'],
+  // single vowels
+  ['a' + LONG, 'Ee'], ['[iy]' + LONG, 'Ae'], ['o' + LONG + '|o$', 'Ou'], ['u(?=[^aeiou][aeiou])|u$', 'U'],
+  ['a', 'A'], ['e|i|y', 'E'], ['o', 'O'], ['u', 'h'],
+  // single consonants
+  ['[mbp]', 'M'], ['[fv]', 'F'], ['[cg](?=[eiy])|[szj]', 'S'], ['[ltdn]', 'L'], ['x', 'KS'], ['[wr]', 'R'], ['gh', ''], ['[ckgqh]', 'K'],
+] as [string, string][]).map(([spelling, sounds]) => [new RegExp(spelling, 'y'), sounds] as const);
+
+function english(word: string): string {
+  const w = word.replace(/([^aeiouyl])le(s?)$/, (_, before, s) => `${before}0l${s}`); // table -> tab0l: 0 is a short uh
+  if (/^[^aeiou]+y$/.test(w)) return english(w.slice(0, -1) + 'ie'); // my, fly
+  let out = '';
+  for (let i = 0; i < w.length;) {
+    // silent e at the end ("make", "likes", "named"), unless it is the word's only vowel ("me") or is
+    // needed to say the ending ("boxes", "wanted")
+    const ending = w.slice(i);
+    const silent = (ending === 'e' || (ending === 'es' && !/[sxzcgh]/.test(w[i - 1])) || (ending === 'ed' && !/[td]/.test(w[i - 1])))
+      && /[aeiouy]/.test(w.slice(0, i));
+    if (silent) { i++; continue; }
+    const rule = ENGLISH.find(([re]) => { re.lastIndex = i; return re.test(w); });
+    out += rule ? rule[1] : '';
+    i = rule ? rule[0].lastIndex : i + 1;
   }
-  const w = word.toLowerCase().replace(/[^a-z]/g, '');
-  let n = (w.match(/[aeiouy]+/g) || []).length;
-  if (n > 1 && /[^aeiouyl]e$/.test(w)) n--; // silent final e: "make", but not "table"
-  return Math.max(1, n); // numbers, initials etc. still get one movement
+  return out;
 }
 
-export type Beat = { at: number; open: boolean };
+// ---------- Amharic / Ge'ez ----------
+// The main Unicode block has one row of 8 letters per consonant, in a fixed vowel order, so the sounds can be
+// read straight off the code point. One character per row, from U+1200; w marks the rows with a built-in "w".
+const CONSONANTS = 'KLKMSRSSKwKwMFLSKwLLAKwKwRASSeLLSKwKLSMSSFM';
+const VOWELS = ['h', 'U', 'E', 'A', 'E', '', 'O', 'RA'];
+const ETHIOPIC = /[\u1200-\u139f\u2d80-\u2ddf\uab00-\uab2f]/;
 
-const PAUSE = 0.6; // gap between words, as a fraction of one syllable
-const NATURAL_SLOT = 190; // ms per syllable when no audio length is given (~5 syllables a second)
-const MIN_SLOT = 110; // faster than this the mouth just flickers
+function ethiopic(word: string): string {
+  return [...word].map((ch, i) => {
+    const cp = ch.charCodeAt(0) - 0x1200;
+    const row = CONSONANTS[cp >> 3], order = cp & 7;
+    if (cp < 0 || !ETHIOPIC.test(ch)) return '';
+    if (!row) return 'KA'; // rare letters outside the main rows
+    // letters that are only a vowel, or h + vowel, say "a" in their first form (አ, ሀ)
+    const open = row === 'A' || [0, 2, 16].includes(cp >> 3);
+    // the sixth form is usually a bare consonant, but needs a short vowel to start a word (ልጅ)
+    const vowel = order === 0 && open ? 'A' : order === 5 && i === 0 ? 'h' : VOWELS[order];
+    if (row === 'A') return vowel;
+    return row === 'w' ? 'KR' + (order === 7 ? 'A' : vowel) : row + vowel;
+  }).join('');
+}
 
-// Mouth open/close times (ms from the start) for `text`, spread over `duration` ms if given.
-export function mouthBeats(text: string, duration?: number): { beats: Beat[]; total: number } {
-  const words = text.split(WORD_BREAK).filter(Boolean);
-  if (!words.length) return { beats: [], total: 0 };
-  let counts = words.map(syllables);
-  const units = (c: number[]) => c.reduce((a, b) => a + b, 0) + PAUSE * (c.length - 1);
-  let slot = duration ? duration / units(counts) : NATURAL_SLOT;
-  if (slot < MIN_SLOT) {
-    // Too many syllables for the clip: keep fewer movements per word so it still reads as speech
-    const keep = (duration! / MIN_SLOT) / units(counts);
-    counts = counts.map(c => Math.max(1, Math.round(c * keep)));
-    slot = duration! / units(counts);
+// ---------- timeline ----------
+// Everything that separates words, including the Ethiopic wordspace and punctuation (U+1361-1368). Apostrophes stay.
+const WORD_BREAK = /[\s\u1361-\u1368.,!?;:\u00a1\u00bf"()[\]\-\u2013\u2014\u201c\u201d]+/;
+
+export function wordsIn(text: string): string[] {
+  return text.toLowerCase().replace(/[\u2018\u2019]/g, "'")
+    .replace(/\d/g, ' $& ') // numbers are read digit by digit
+    .split(WORD_BREAK).map(w => w.replace(/^'+|'+$/g, '')).filter(Boolean);
+}
+
+export function sounds(word: string): string {
+  const w = SOUNDS_LIKE[word] ?? word;
+  if (ETHIOPIC.test(w)) return ethiopic(w) || 'h';
+  const latin = w.normalize('NFD').replace(/[^a-z]/g, ''); // also drops accents
+  return latin ? english(latin) || 'h' : 'KA'.repeat(Math.ceil(w.length / 2)); // other scripts: just open and close
+}
+
+export type Cue = { at: number; shape: Shape; wordStart?: boolean };
+export type SayOptions = {
+  /** Length of the audio in ms. The mouth movements are spread over it. */
+  duration?: number;
+  /** Exact start of every word in the audio, in ms, if you have them. One number per word. */
+  wordTimes?: number[];
+};
+
+const NATURAL = 130; // ms for a full vowel when no audio length is given
+const MIN = 60; // a shape shown for less than this just flickers
+const PAUSE = 0.6; // closed mouth between words, relative to a full vowel
+// What to leave out, step by step, when there is too little time for every sound. Lips closing always stays.
+const DROP = [/^$/, /[KLReu]/g, /[KLReuSF]/g];
+
+type Step = { shape: Shape; weight: number; vowel?: boolean; wordStart?: boolean };
+
+function steps(word: string, drop: RegExp): Step[] {
+  const all = sounds(word);
+  const out: Step[] = [];
+  for (const s of all.replace(drop, '') || all[0]) {
+    const last = out[out.length - 1];
+    if (last?.shape === SOUND[s].shape) last.weight = Math.max(last.weight, SOUND[s].weight); // "ss", "nt": one shape
+    else out.push({ ...SOUND[s] });
   }
-  const beats: Beat[] = [];
-  let t = 0;
-  counts.forEach((c, i) => {
-    for (let s = 0; s < c; s++) {
-      beats.push({ at: Math.round(t), open: true }, { at: Math.round(t + slot * 0.6), open: false });
-      t += slot;
-    }
-    if (i < counts.length - 1) t += slot * PAUSE;
+  out[0].wordStart = true;
+  return out;
+}
+
+// Lays the words out from `from`, filling `length` ms.
+function lay(words: string[], from: number, length?: number): { cues: Cue[]; end: number } {
+  let line: Step[] = [], unit = 0;
+  for (const drop of DROP) {
+    line = words.flatMap((w, i) => [...(i ? [{ shape: 'closed', weight: PAUSE } as Step] : []), ...steps(w, drop)]);
+    unit = length ? length / line.reduce((sum, s) => sum + s.weight, 0) : NATURAL;
+    if (unit * Math.min(...line.map(s => s.weight)) >= MIN) break;
+  }
+  // still too fast (long text, very short clip): show only every nth shape
+  const every = Math.ceil(MIN / (unit * 0.6));
+  if (every > 1) {
+    line = line.filter((_, i) => i % every === 0);
+    unit = length! / line.reduce((sum, s) => sum + s.weight, 0);
+  }
+  // slow speech stretches the vowels, not the consonants
+  const sum = (vowel: boolean) => line.reduce((n, s) => n + (!!s.vowel === vowel ? s.weight : 0), 0);
+  const short = sum(true) ? Math.min(unit, 200) : unit;
+  const long = sum(true) ? (unit * (sum(true) + sum(false)) - short * sum(false)) / sum(true) : unit;
+  let t = from;
+  const cues = line.map(({ shape, weight, vowel, wordStart }): Cue => {
+    const at = Math.round(t);
+    t += weight * (vowel ? long : short);
+    return wordStart ? { at, shape, wordStart } : { at, shape };
   });
-  return { beats, total: Math.round(t) };
+  return { cues, end: Math.round(t) };
+}
+
+// Which mouth shape to show when (ms from the start) while `text` is spoken.
+export function mouthCues(text: string, { duration, wordTimes }: SayOptions = {}): { cues: Cue[]; total: number } {
+  const words = wordsIn(text);
+  if (!words.length) return { cues: [], total: 0 };
+  if (wordTimes && wordTimes.length !== words.length) {
+    console.warn(`say(): got ${wordTimes.length} wordTimes for ${words.length} words, so they were ignored`);
+    wordTimes = undefined;
+  }
+  if (!wordTimes) {
+    const { cues, end } = lay(words, 0, duration);
+    return { cues, total: end };
+  }
+  const cues: Cue[] = [];
+  let total = 0;
+  words.forEach((word, i) => {
+    const next = wordTimes![i + 1] ?? duration ?? Infinity;
+    // a word lasts until the next one starts, but not much longer than it takes to say
+    const length = Math.max(MIN, Math.min(next - wordTimes![i], lay([word], 0).end * 1.4));
+    const part = lay([word], wordTimes![i], length);
+    cues.push(...part.cues);
+    if (part.end < next) cues.push({ at: part.end, shape: 'closed' });
+    total = part.end;
+  });
+  return { cues, total };
 }

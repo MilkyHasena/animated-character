@@ -1,6 +1,6 @@
 # Animated character (React Native)
 
-Two animated mascots, a man and a woman, built from SVG and sharing one component. Each has a subtle idle loop that runs on its own (breathing, sway, blinks, glances), a mouth that speaks one movement per syllable, and eight reactions: **correct**, **wrong**, **wave**, **high five**, **clap**, **impatient**, **mic drop** and **dance**. At rest both arms hang relaxed; the hand only goes on the hip in **impatient**.
+Two animated mascots, a man and a woman, built from SVG and sharing one component. Each has a subtle idle loop that runs on its own (breathing, sway, blinks, glances), lip sync in English and Amharic, and eight reactions: **correct**, **wrong**, **wave**, **high five**, **clap**, **impatient**, **mic drop** and **dance**. At rest both arms hang relaxed; the hand only goes on the hip in **impatient**.
 
 It's plain React Native code with no WebView and no image files. All motion runs on the UI thread through Reanimated.
 
@@ -34,7 +34,8 @@ Copy this whole `character/` folder into the app, for example to `src/components
 | `Character.tsx` | The component. This is the only file you import from. |
 | `art.tsx` | The man's drawings, plus the pieces both characters share. You shouldn't need to edit it. |
 | `art-woman.tsx` | The woman's drawings. |
-| `speech.ts` | Turns text into mouth movements for `say()`. You shouldn't need to edit it. |
+| `speech.ts` | Lip sync: turns text into mouth shapes for `say()`. You shouldn't need to edit it. |
+| `words.ts` | A list of words that don't sound the way they're spelled. Add your own names and words here. |
 | `ExampleScreen.tsx` | A demo screen with buttons and a quiz. Optional; delete it once you've seen it work. |
 
 ## 3. Use it
@@ -48,7 +49,7 @@ function LessonScreen() {
 
   // call this at the moment the word's sound starts playing
   function speak(word: string, clipLengthMs: number) {
-    return character.current?.say(word, { duration: clipLengthMs }); // mouth moves once per syllable
+    return character.current?.say(word, { duration: clipLengthMs }); // lip sync: the mouth follows the sounds of the word
   }
 
   async function onAnswer(isCorrect: boolean) {
@@ -64,23 +65,55 @@ function LessonScreen() {
 
 Pick one with the `variant` prop: `<Character variant="man" />` or `<Character variant="woman" />`. Everything else is identical: the same props, the same `play()` calls and the same `parts`. The woman plays the same reactions with her own timing (a double hop and a bouncy hair puff on **correct**, a quicker wave), so her reactions run about 0.1 s longer. Always `await play()` instead of hard-coding the lengths.
 
-## Speaking
+## Speaking (lip sync)
 
-Call `say()` with the text being spoken and, if you play a sound, the sound's length in milliseconds:
+Call `say()` with the text being spoken, at the moment its sound starts playing, and pass the sound's length in milliseconds:
 
 ```tsx
-character.current?.say('Hello');                           // natural speed, about 5 syllables a second
-character.current?.say('ሰላም', { duration: 800 });          // spread over an 0.8 s clip
+character.current?.say('Hello', { duration: 700 });        // fitted to a 0.7 s clip
+character.current?.say('ሰላም', { duration: 800 });
+character.current?.say('Hello');                           // no clip: natural speed
 await character.current?.say('Good morning', { duration }); // resolves when the mouth has finished
 ```
 
-- The mouth opens **once per syllable** with a short closed pause between words, so a one-word clip looks like one word. "Hi" is one movement, "hello" two, "ሰላም" two.
-- **English:** syllables are counted from vowel groups (a silent final *e* doesn't count). **Amharic / Ge'ez:** one per letter, except sixth-form letters (ል, ም, ት…), which are usually bare consonants.
-- Pass the clip length you get from your audio player (expo-av: `status.durationMillis`; expo-audio: `player.duration * 1000`; react-native-sound: `sound.getDuration() * 1000`). Without it the mouth uses a natural speaking speed.
-- Start `say()` at the same moment the sound starts. If a clip has a long silent gap at the start, trim the audio file itself.
-- If the text has more syllables than fit in the clip, some are merged so the mouth never flickers faster than about 9 times a second.
+That's all you need. You don't choose mouth shapes: `say()` works out the sounds in the text and shows the matching shape for each one. The character also gives a tiny nod on each word and lifts the eyebrows now and then.
+
+**Getting the length.** expo-av: `status.durationMillis`; expo-audio: `player.duration * 1000`; react-native-sound: `sound.getDuration() * 1000`. If a clip has a long silence at the start or end, trim the audio file.
+
+**Languages.** English and Amharic / Ge'ez. Amharic letters show their sounds, so they're read directly. English is worked out with spelling rules, which are a best guess. Text in other scripts just opens and closes the mouth.
+
+**If a word looks wrong,** add it to `words.ts`, written the way it sounds:
+
+```ts
+colonel: 'kernel',
+siobhan: 'shivawn',
+```
+
+**Tighter timing (optional).** If your voice service tells you when each word starts, pass those times too, in milliseconds, one per word. Long sentences then stay exactly in step:
+
+```tsx
+say('Good morning Sara', { duration: 2000, wordTimes: [0, 420, 1150] });
+```
+
+Digits are read one by one, so write larger numbers as words when you use `wordTimes` (`forty two`, not `42`).
+
+**The mouth shapes:**
+
+| `MOUTH.` | Sounds |
+|---|---|
+| `closed` | M, B, P, and the pause between words |
+| `teethLip` | F, V |
+| `tongue` | L, T, D, N, TH |
+| `teeth` | S, Z, SH, CH, J |
+| `uh` | K, G, H, and the "u" in *cup* |
+| `ah`, `ee`, `oh`, `oo` | The vowels in *father*, *see*, *go*, *too* (`oo` also for W and R) |
+
+To drive the mouth yourself, for example from a voice service that sends its own lip-sync events, set a shape directly: `character.current.parts.mouth.value = MOUTH.ah`.
+
+Good to know:
+- If there's too little time for every sound, the less visible ones are skipped so the mouth doesn't flicker.
 - A new `say()` cancels the previous one; `say('')` just stops. While a reaction plays, the reaction controls the face.
-- Use `say()` **instead of** `talking`. The `talking` prop still works, but it flaps the mouth continuously, which makes short words look like sentences.
+- Use `say()` **instead of** `talking`, which only flaps the mouth at random.
 
 ## Animation states
 
@@ -154,7 +187,7 @@ armR.value = withSequence(withTiming(30, { duration: 400 }), withTiming(0, { dur
 | `hairScaleY` | 1 | Hair bounce. |
 | `browLY`, `browRY`, `browLRot`, `browRRot` | 0 | Eyebrow raise (negative = up) and tilt. |
 | `pupilY` | 0 | Look down (positive) or up. |
-| `mouth` | `MOUTH.smile` | Set it to `MOUTH.smile`, `grin`, `open`, `mid`, `sad`, `flat` or `smirk`. |
+| `mouth` | `MOUTH.smile` | Set it to `MOUTH.smile`, `grin`, `open`, `mid`, `sad`, `flat` or `smirk`, or one of the speech shapes listed under Speaking. |
 | `hand` | `HAND.relaxed` | Left hand: `HAND.relaxed`, `thumb`, `open`, `clap`, `fist`, `grip`, `opening`, `drop` or `face`. `grip` (fist around the mic), `opening` (half open) and `drop` (open, just let go) only look right with the arm in the mic-drop pose, `MIC_POSE` in `art.tsx`. |
 | `handR` | `HAND.relaxed` | Right hand: `HAND.relaxed`, `open`, `clap` or `fist`. |
 | `eyes` | `EYES.open` | Set it to `EYES.open`, `happy`, `sad`, `cool` (half-closed) or `shut` (squeezed tight). |

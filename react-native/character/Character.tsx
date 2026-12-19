@@ -10,7 +10,7 @@ import Animated, {
   withDelay, withRepeat, withSequence, withTiming,
 } from 'react-native-reanimated';
 import * as Art from './art';
-import { mouthBeats } from './speech';
+import { SayOptions, Shape, mouthCues } from './speech';
 import * as WomanArt from './art-woman';
 
 /** 'wrong' takes turns between 'headShake' and 'facepalm'; either can also be played by its own name. */
@@ -22,7 +22,7 @@ export type CharacterProps = {
   variant?: Variant;
   /** Width in points. Height is size * 1.406. Default 220. */
   size?: number;
-  /** While true the mouth flaps continuously. For speech with known text, use say() instead: it moves once per syllable. */
+  /** While true the mouth flaps continuously. For speech with known text, use say() instead: it follows the sounds. */
   talking?: boolean;
   /** Subtle looping idle motion: breathing, sway, blinking, glances. Default true. */
   idle?: boolean;
@@ -36,16 +36,20 @@ export type CharacterHandle = {
   stop(): void;
   blink(): void;
   /**
-   * Moves the mouth to match `text`: one opening per syllable, short pauses between words. Pass the audio
-   * length as `duration` (ms) to spread it over the clip. Resolves when done; a new say() (or say('')) cancels it.
+   * Lip sync: moves the mouth through the shapes of the sounds in `text` (English or Amharic). Pass the audio
+   * length as `duration` (ms) to fit the clip. Resolves when done; a new say() (or say('')) cancels it.
    */
-  say(text: string, options?: { duration?: number }): Promise<void>;
+  say(text: string, options?: SayOptions): Promise<void>;
   /** Raw animation values for custom moves (see README). */
   parts: CharacterParts;
 };
 
 // Expression values used by `mouth`, `hand` and `eyes`.
-export const MOUTH = { smile: 0, grin: 1, open: 2, mid: 3, sad: 4, flat: 5, smirk: 6 } as const;
+export const MOUTH = { smile: 0, grin: 1, open: 2, mid: 3, sad: 4, flat: 5, smirk: 6,
+  // speech shapes, used by say()
+  closed: 7, teethLip: 8, tongue: 9, teeth: 10, ah: 11, ee: 12, oh: 13, oo: 14, uh: 15,
+} as const;
+const SHAPES: Shape[] = ['closed', 'teethLip', 'tongue', 'teeth', 'ah', 'ee', 'oh', 'oo', 'uh'];
 export const HAND = { relaxed: 0, thumb: 1, open: 2, clap: 3, grip: 4, drop: 5, opening: 6, fist: 7, face: 8 } as const;
 export const EYES = { open: 0, happy: 1, sad: 2, cool: 3, shut: 4 } as const;
 
@@ -189,6 +193,7 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
   // idle values, added on top of the reaction values so reactions never make the idle motion jump
   const iUpperY = useSharedValue(0), iHeadY = useSharedValue(0), iHeadRot = useSharedValue(0);
   const iArmL = useSharedValue(0), iArmR = useSharedValue(0), iRigRot = useSharedValue(0);
+  const sayNod = useSharedValue(0), sayBrow = useSharedValue(0); // small moves while speaking
   const blinkY = useSharedValue(1), lookX = useSharedValue(0), lookY = useSharedValue(0);
 
   const wrongCount = useRef(0);
@@ -230,7 +235,7 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
     transform: [{ translateY: p.micY.value * k }, ...pivot(k, rig.micDrop[0], rig.micDrop[1], [{ rotate: `${p.micRot.value}deg` }])] as any,
   }));
   const sHead = useAnimatedStyle(() => ({
-    transform: [{ translateY: (iHeadY.value + p.headY.value) * k },
+    transform: [{ translateY: (iHeadY.value + sayNod.value + p.headY.value) * k },
       ...pivot(k, rig.neck[0], rig.neck[1], [{ rotate: `${iHeadRot.value + p.head.value}deg` }])] as any,
   }));
   const sHair = useAnimatedStyle(() => ({ transform: pivot(k, rig.hair[0], rig.hair[1], [{ scaleY: p.hairScaleY.value }]) as any }));
@@ -239,10 +244,10 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
     transform: [{ translateX: lookX.value * k }, { translateY: (lookY.value + p.pupilY.value) * k }],
   }));
   const sBrowL = useAnimatedStyle(() => ({
-    transform: [{ translateY: p.browLY.value * k }, ...pivot(k, rig.browL[0], rig.browL[1], [{ rotate: `${p.browLRot.value}deg` }])] as any,
+    transform: [{ translateY: (p.browLY.value + sayBrow.value) * k }, ...pivot(k, rig.browL[0], rig.browL[1], [{ rotate: `${p.browLRot.value}deg` }])] as any,
   }));
   const sBrowR = useAnimatedStyle(() => ({
-    transform: [{ translateY: p.browRY.value * k }, ...pivot(k, rig.browR[0], rig.browR[1], [{ rotate: `${p.browRRot.value}deg` }])] as any,
+    transform: [{ translateY: (p.browRY.value + sayBrow.value) * k }, ...pivot(k, rig.browR[0], rig.browR[1], [{ rotate: `${p.browRRot.value}deg` }])] as any,
   }));
 
   // ---------- control ----------
@@ -275,21 +280,25 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
     });
   };
 
-  const say = (text: string, { duration }: { duration?: number } = {}) => {
+  const say = (text: string, options?: SayOptions) => {
     speech.current.timers.forEach(clearTimeout);
     speech.current.done();
-    const { beats, total } = mouthBeats(text, duration);
-    let syllable = 0;
-    const mouth = (open: boolean) => {
+    const { cues, total } = mouthCues(text, options);
+    let word = 0;
+    const show = (mouth: number, wordStart?: boolean) => {
       if (busy.current) return; // a reaction owns the face while it plays
-      p.mouth.value = !open ? MOUTH.smile : syllable++ % 3 === 2 ? MOUTH.mid : MOUTH.open;
+      p.mouth.value = mouth;
+      if (!wordStart) return;
+      // a tiny nod on each word, and the eyebrows lift on every third
+      sayNod.value = withSequence(withTiming(2.5, { duration: 90 }), withTiming(0, { duration: 220 }));
+      if (word++ % 3 === 0) sayBrow.value = withSequence(withTiming(-4, { duration: 120 }), withTiming(0, { duration: 350 }));
     };
     return new Promise<void>(resolve => {
       speech.current = {
-        timers: beats.map(b => setTimeout(() => mouth(b.open), b.at)),
+        timers: cues.map(c => setTimeout(() => show(MOUTH[c.shape], c.wordStart), c.at)),
         done: () => { speech.current.done = () => {}; resolve(); },
       };
-      speech.current.timers.push(setTimeout(() => { mouth(false); speech.current.done(); }, total));
+      speech.current.timers.push(setTimeout(() => { show(MOUTH.smile); speech.current.done(); }, total));
     });
   };
 
@@ -395,6 +404,7 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
               <Swap value={p.mouth} is={MOUTH.sad}><A.MouthSad /></Swap>
               <Swap value={p.mouth} is={MOUTH.flat}><A.MouthFlat /></Swap>
               <Swap value={p.mouth} is={MOUTH.smirk}><A.MouthSmirk /></Swap>
+              {SHAPES.map(s => <Swap key={s} value={p.mouth} is={MOUTH[s]}><A.MouthTalk shape={s} /></Swap>)}
               <Swap value={p.eyes} not={[EYES.happy, EYES.shut]}>
                 <Part style={sEyes}>
                   <A.EyeWhites />

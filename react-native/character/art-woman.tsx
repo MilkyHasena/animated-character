@@ -4,6 +4,7 @@ import React from 'react';
 import { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
 import * as Shared from './art';
 import { Layer, Skin } from './art';
+import type { Shape } from './speech';
 
 const C = {
   skin: '#b5531b', skinDark: '#7f3610', skinShade: '#994313', skinLight: '#c4622a', nail: '#dc8a55', neck: '#a54a17', neckShade: '#8c3c11',
@@ -166,6 +167,7 @@ export const MouthFlat = () => (
 export const MouthSad = () => (
   <Layer box={[235, 283, 42, 16]}><Path d="M240 294 Q256 281 272 294" stroke={C.mouth} strokeWidth={4.5} fill="none" strokeLinecap="round" /></Layer>
 );
+export const MouthTalk = ({ shape }: { shape: Shape }) => <Shared.TalkMouth x={256} y={288} s={1.4} c={C} shape={shape} />;
 export const MouthSmirk = () => (
   <Layer box={[236, 273, 48, 23]}>
     <Path d="M241 289 Q255 292 268 288 Q273 286 276 280.5" stroke={C.mouth} strokeWidth={4.5} fill="none" strokeLinecap="round" />
