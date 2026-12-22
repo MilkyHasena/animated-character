@@ -1,53 +1,111 @@
 # Animated characters
 
-Two Duolingo-style animated mascots, a **man** and a **woman**. Each has a subtle looping idle animation (breathing, blinking, glances), lip sync that follows the sounds of English or Amharic text, and eight reactions: **correct** (thumbs-up and a hop), **wrong** (takes turns between a sad head shake and a facepalm), **wave**, **high five**, **clap**, **impatient** (hand on hip, for when the user takes too long), **mic drop** and **dance** (for achievements). The woman plays the reactions in her own, bouncier style.
+Two Duolingo-style animated mascots for a language-learning app, a **man** and a **woman**, as a React Native component. They breathe and blink on their own, lip sync to English and Amharic, and react to the learner with ten animations.
 
-The web demo and design files show the earlier version of the man (hand on hip at rest, no high five, clap, impatient, mic drop or dance).
+This page tells you everything you need to add them to the app. The [developer guide](react-native/character/README.md) has the full reference.
 
-| | Man | Woman |
+## What you get
+
+- **Idle:** gentle breathing, swaying, blinking and glancing, all the time, with no code.
+- **Lip sync:** `say(text, { duration })` moves the mouth through the shapes of the sounds in the text, fitted to your audio clip. English and Amharic / Ge'ez.
+- **Reactions:** `play(name)` plays a one-off animation and returns to rest.
+
+| Call | What it looks like | Use it for |
 |---|---|---|
-| React Native | ✓ | ✓ |
-| Web demo | ✓ | — |
-| Design SVGs | ✓ | — |
+| `play('correct')` | Thumbs-up and a hop | A correct answer |
+| `play('wrong')` | Takes turns between a sad head shake and a facepalm | A wrong answer |
+| `play('headShake')`, `play('facepalm')` | One of the two above, always the same one | If you want to choose yourself |
+| `play('wave')` | A friendly wave | Lesson start, greetings, empty screens |
+| `play('highFive')` | Jumps and slaps a high five toward the user | A streak of correct answers |
+| `play('clap')` | Four claps with a happy face | Finishing a lesson |
+| `play('impatient')` | Hand on hip, one eyebrow up | The learner is taking too long (your app decides when) |
+| `play('micDrop')` | Holds out a mic, pauses, drops it | Big wins: a perfect lesson, a level finished |
+| `play('dance')` | Steps side to side, star jump, arms up with sparkles | Achievements: badges, level ups |
 
-## What's in here
+## Setup (about 10 minutes)
 
-| Folder | For | Start with |
-|---|---|---|
-| [`react-native/character`](react-native/character) | **Mobile app developers.** A drop-in React Native component with both characters (react-native-svg + Reanimated, TypeScript). | [its README](react-native/character/README.md) |
-| [`web`](web) | A browser version and demo page of the man (plain SVG + JavaScript, no dependencies). | `web/index.html` |
-| [`design`](design) | The man's layered SVG drawing. `character-figma.svg` has every mouth/hand/eye pose laid out for importing into Figma. | |
+**1. Install the two libraries** the characters are drawn and animated with.
 
-## React Native in 30 seconds
+Expo:
+```bash
+npx expo install react-native-svg react-native-reanimated
+```
 
-1. Install the two dependencies (Expo: `npx expo install react-native-svg react-native-reanimated`).
-2. Copy the `react-native/character` folder into your app.
-3. Use it:
+Bare React Native: `npm install react-native-svg react-native-reanimated`, then `cd ios && pod install`, then add `'react-native-reanimated/plugin'` as the **last** Babel plugin. (Reanimated 4: install `react-native-worklets` and use `'react-native-worklets/plugin'` instead.) Restart Metro with `--reset-cache`.
+
+**2. Download this repository** (green **Code** button → **Download ZIP**, or `git clone https://github.com/MilkyHasena/animated-character.git`) and copy the whole [`react-native/character`](react-native/character) folder into your app, for example to `src/components/character/`. Keep all its files together.
+
+**3. Try it.** Render `ExampleScreen` from that folder once: it has a button for every animation and a small quiz. Delete it when you're done.
 
 ```tsx
-<Character ref={character} variant="woman" size={200} talking={isSpeaking} />
-
-await character.current?.play('correct'); // or 'wrong' / 'wave'
+import ExampleScreen from './src/components/character/ExampleScreen';
 ```
 
-`variant` picks the character: `"man"` (the default) or `"woman"`. Both use exactly the same props and calls.
+## Using it in a lesson
 
-The full guide, with every animation state, props, custom animations and troubleshooting, is in [react-native/character/README.md](react-native/character/README.md).
+This shows every feature in one screen: speaking a word with its audio, reacting to answers, the impatient timer and an achievement. It uses `expo-av` for sound; any audio library works as long as you can get the clip's length.
 
-## Web demo
+```tsx
+import { useEffect, useRef } from 'react';
+import { Audio } from 'expo-av';
+import { Character, CharacterHandle } from './components/character/Character';
 
-Browsers block the script when the page is opened straight from disk, so serve the folder:
+export function LessonScreen({ question, onNext }) {
+  const character = useRef<CharacterHandle>(null);
 
-```bash
-python -m http.server 8765 -d web
+  // 1. Speaking: start the lip sync at the moment the sound starts, with the sound's length
+  async function speak(text: string, clip: number) {
+    const { sound, status } = await Audio.Sound.createAsync(clip);
+    await sound.playAsync();
+    await character.current?.say(text, { duration: status.isLoaded ? status.durationMillis : undefined });
+    sound.unloadAsync();
+  }
+
+  // 2. Answers: await the reaction, then move on
+  async function answer(isCorrect: boolean) {
+    await character.current?.play(isCorrect ? 'correct' : 'wrong');
+    onNext();
+  }
+
+  // 3. Impatient: only plays if no answer comes within 15 s
+  useEffect(() => {
+    speak(question.word, question.audio);
+    const timer = setTimeout(() => character.current?.play('impatient'), 15000);
+    return () => clearTimeout(timer); // an answer or the next question cancels it
+  }, [question.id]);
+
+  // 4. Achievements: call it when your app awards one
+  // character.current?.play('dance');
+
+  return <Character ref={character} variant="woman" size={200} />;
+}
 ```
 
-Then open http://localhost:8765.
+Things to know:
+- **Pick a character** with `variant="man"` or `variant="woman"`. Both have exactly the same calls; she moves a little bouncier.
+- **Size** is the width in points; the height is 1.4 times the width.
+- **Always `await play()`** instead of waiting a fixed time. The reactions take 1.9 to 4.4 seconds, and `wrong` changes length because it takes turns.
+- **Starting a new reaction or `say()` cancels the current one**, so it's safe to call them quickly in a row. `stop()` returns to rest at once, for example when leaving the screen.
+- **A word's mouth looks wrong?** Add it to [`words.ts`](react-native/character/words.ts), spelled the way it sounds, e.g. `colonel: 'kernel'`.
+- **Don't use the old `talking` prop.** It only flaps the mouth at random; `say()` does the lip sync.
 
-## Download
+## Before you ship
 
-Click **Code → Download ZIP** on GitHub, or run:
+- **Test speed in a release build on a real phone.** Development builds and emulators are much slower and can make the character look choppy when it isn't. Commands are in the [Performance section](react-native/character/README.md#performance) of the guide.
+- **Try your real audio clips** and watch the mouth. If it runs ahead or behind, check the clip for silence at the start and trim it.
+- **Have an Amharic speaker look at a few words.**
 
-```bash
-git clone https://github.com/MilkyHasena/animated-character.git
-```
+## Updating to a new version
+
+Download the repository again and replace the whole `character` folder in your app. If you added words to `words.ts`, copy your lines into the new one first. New versions keep the existing calls working, so no other changes are needed unless the [commit history](https://github.com/MilkyHasena/animated-character/commits/main) says so.
+
+## What's in this repository
+
+| Folder | What it is |
+|---|---|
+| [`react-native/character`](react-native/character) | **The component the app uses**, with both characters, and its [developer guide](react-native/character/README.md): every call, prop, animation value, performance and troubleshooting. |
+| [`web`](web) | An early browser demo of the man (plain SVG + JavaScript). Not used by the app. To view it: `python -m http.server 8765 -d web`, then open http://localhost:8765. |
+| [`design`](design) | The early version of the man as layered SVG, including a Figma-friendly sheet of his poses. Not used by the app. |
+| [`CONTEXT.md`](CONTEXT.md) | The words we use for this project (reaction, mouth shape, lip sync…). |
+
+The web demo and design files show an earlier version of the man without the newer animations or the woman. Only the React Native component is kept up to date.

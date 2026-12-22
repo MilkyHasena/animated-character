@@ -1,8 +1,10 @@
 # Animated character (React Native)
 
-Two animated mascots, a man and a woman, built from SVG and sharing one component. Each has a subtle idle loop that runs on its own (breathing, sway, blinks, glances), lip sync in English and Amharic, and eight reactions: **correct**, **wrong**, **wave**, **high five**, **clap**, **impatient**, **mic drop** and **dance**. At rest both arms hang relaxed; the hand only goes on the hip in **impatient**.
+Two animated mascots, a man and a woman, built from SVG and sharing one component. Each has a subtle idle loop that runs on its own (breathing, sway, blinks, glances), lip sync in English and Amharic, and ten reactions: **correct**, **wrong** (which takes turns between **head shake** and **facepalm**), **wave**, **high five**, **clap**, **impatient**, **mic drop** and **dance**. At rest both arms hang relaxed; the hand only goes on the hip in **impatient**.
 
 It's plain React Native code with no WebView and no image files. All motion runs on the UI thread through Reanimated.
+
+New here? The [front page](../../README.md) walks through setup and a complete lesson screen. This guide is the full reference.
 
 ## 1. Install the two dependencies
 
@@ -27,7 +29,7 @@ Supported versions: react-native-svg 13+ and react-native-reanimated 3.5+ (inclu
 
 ## 2. Copy the folder
 
-Copy this whole `character/` folder into the app, for example to `src/components/character/`. It has five files:
+Copy this whole `character/` folder into the app, for example to `src/components/character/`. It has six files:
 
 | File | What it is |
 |---|---|
