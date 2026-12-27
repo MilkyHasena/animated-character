@@ -181,9 +181,14 @@ export function mouthCues(text: string, { duration, wordTimes }: SayOptions = {}
   return { cues, total };
 }
 
-// The same as something to play: the mouth, plus (unless `moves` is false) a tiny nod on each word and a lift of the
-// eyebrows on every third. sayMouth is -1 when not speaking.
-export function speechMotion(text: string, options?: SayOptions, moves = true): Motion<'sayMouth' | 'sayNod' | 'sayBrow'> {
+// Rough size of each mouth shape, to ease from one to the next; "rest" is the smile before and after speaking.
+const SIZE: Record<Shape | 'rest', [wide: number, open: number]> = {
+  rest: [30, 14], closed: [26, 5], teethLip: [24, 9], tongue: [24, 16], teeth: [26, 13], uh: [22, 12], ah: [28, 26], ee: [34, 15], oh: [21, 22], oo: [15, 14],
+};
+
+// The same as something to play: the mouth, plus (unless `moves` is false) the easing between its shapes, a tiny nod
+// on each word and a lift of the eyebrows on every third. sayMouth is -1 when not speaking.
+export function speechMotion(text: string, options?: SayOptions, moves = true): Motion<'sayMouth' | 'sayWide' | 'sayOpen' | 'sayNod' | 'sayBrow'> {
   const { cues, total } = mouthCues(text, options);
   const sayMouth: Row[] = [[0, -1], ...cues.map((c): Row => [c.at, MOUTH[c.shape], 'step'])];
   if (!moves) return { duration: total, tracks: { sayMouth } };
@@ -193,7 +198,14 @@ export function speechMotion(text: string, options?: SayOptions, moves = true): 
     const from = sample(rows, t);
     return [...rows.filter(r => r[0] < t), [t, from], [t + up, peak], [t + up + down, 0]];
   }, [[0, 0]]);
+  // A shape appears at about the size of the one before it, settles to its own, and leaves towards the next one, so
+  // the mouth opens and closes instead of popping.
+  const settle = (axis: 0 | 1, least: number, most: number): Row[] => [[0, 1], ...cues.flatMap((c, i): Row[] => {
+    const next = cues[i + 1]?.at ?? total, length = next - c.at, own = SIZE[c.shape][axis];
+    const like = (other?: Cue) => Math.min(most, Math.max(least, SIZE[other?.shape ?? 'rest'][axis] / own));
+    return [[c.at, like(cues[i - 1]), 'step'], [c.at + Math.min(70, length * 0.45), 1, 'rise'], [next - Math.min(45, length * 0.3), 1], [next, like(cues[i + 1]), 'gravity']];
+  }), [total, 1, 'step']];
   return { duration: total, tracks: {
-    sayMouth, sayNod: bumps(starts, 2.5, 90, 220), sayBrow: bumps(starts.filter((_, i) => i % 3 === 0), -4, 120, 350),
+    sayMouth, sayWide: settle(0, 0.8, 1.2), sayOpen: settle(1, 0.55, 1.3), sayNod: bumps(starts, 2.5, 90, 220), sayBrow: bumps(starts.filter((_, i) => i % 3 === 0), -4, 120, 350),
   } };
 }

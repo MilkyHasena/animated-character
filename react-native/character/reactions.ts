@@ -275,6 +275,6 @@ const shared = (a: Angles): Pick<MotionSet, 'highFive' | 'clap' | 'impatient' | 
 });
 
 export const MOTIONS: Record<Variant, MotionSet> = {
-  man: { ...MAN, ...shared({ raise: 40, raiseFore: 130, clapOpen: 0, clapOpenFore: -96, clapShut: -13.5, clapShutFore: -81.5, hip: 20, hipFore: -52, jump: 28, hop: 0, hair: 0.03, palm: 122.5, palmFore: 99, sway: 12, kick: 24, micFall: 358 }) },
-  woman: { ...WOMAN, ...shared({ raise: 52, raiseFore: 116, clapOpen: 0, clapOpenFore: -97, clapShut: -13.75, clapShutFore: -81.25, hip: 20, hipFore: -50, jump: 38, hop: 12, hair: 0.1, palm: 104, palmFore: 120.5, sway: 16, kick: 30, micFall: 334.5 }) },
+  man: { ...MAN, ...shared({ raise: 40, raiseFore: 130, clapOpen: 0, clapOpenFore: -96, clapShut: -13.5, clapShutFore: -81.5, hip: 18, hipFore: -51, jump: 28, hop: 0, hair: 0.03, palm: 122.5, palmFore: 99, sway: 12, kick: 24, micFall: 358 }) },
+  woman: { ...WOMAN, ...shared({ raise: 52, raiseFore: 116, clapOpen: 0, clapOpenFore: -97, clapShut: -13.75, clapShutFore: -81.25, hip: 15, hipFore: -46, jump: 38, hop: 12, hair: 0.1, palm: 104, palmFore: 120.5, sway: 16, kick: 30, micFall: 334.5 }) },
 };

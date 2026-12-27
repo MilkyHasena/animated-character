@@ -47,6 +47,9 @@ export function run(): string[] {
     cues.forEach((c, i) => expect((cues[i + 1]?.at ?? total) - c.at >= 40, `${at}: shape ${i} only flickers`));
     const { tracks } = speechMotion(text, { duration });
     for (const rows of Object.values(tracks)) rows.forEach((r, i) => expect(!i || r[0] >= rows[i - 1][0], `${at}: keyframes out of order`));
+    for (const axis of [tracks.sayWide!, tracks.sayOpen!]) {
+      expect(axis.every(r => r[1] >= 0.55 && r[1] <= 1.3) && sample(axis, total) === 1, `${at}: the mouth is stretched too far or left stretched`);
+    }
     expect(Math.max(...tracks.sayNod!.map(r => r[1])) <= 2.5, `${at}: nods too far`);
   }
   expect(mouthCues('').total === 0 && mouthCues('?!').cues.length === 0, 'empty text must not move the mouth');

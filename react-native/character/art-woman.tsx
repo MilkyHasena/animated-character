@@ -86,17 +86,17 @@ const Trim = ({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2: numb
 export const ArmLUpper = () => (
   <Layer box={[153, 331, 74, 100]}>
     <Line x1={196} y1={350} x2={172} y2={410} stroke={C.jacket} strokeWidth={34} strokeLinecap="round" />
-    <Path d="M208 368 L188 412" stroke={C.jacketShade} strokeWidth={2} strokeLinecap="round" />
+    <Path d="M207 372 L195 396" stroke={C.jacketShade} strokeWidth={2} strokeLinecap="round" />
   </Layer>
 );
 export const ForearmL = () => (
-  <Layer box={[152, 392, 38, 78]}><Line x1={172} y1={410} x2={170} y2={452} stroke={C.jacket} strokeWidth={32} strokeLinecap="round" /></Layer>
+  <Layer box={[152, 392, 38, 78]}><Line x1={172} y1={410} x2={170} y2={452} stroke={C.jacket} strokeWidth={34} strokeLinecap="round" /></Layer>
 );
 export const CuffL = () => (
   <Layer box={[146, 411, 48, 64]}>
     <Rect x={151} y={448} width={38} height={22} rx={6} fill={C.jacketShade} />
     <Trim x1={153} y1={459} x2={187} y2={459} />
-    <Path d="M186 416 L185 448" stroke={C.jacketShade} strokeWidth={2} strokeLinecap="round" />
+    <Path d="M186.5 427 L186 448" stroke={C.jacketShade} strokeWidth={2} strokeLinecap="round" />
   </Layer>
 );
 export const HandRelaxed = () => <Shared.HandRelaxed {...HAND_L} />;
@@ -113,6 +113,7 @@ export const MicHeld = () => <Shared.MicHeld dx={HAND_L.dx} dy={HAND_L.dy} />;
 // ---- head ----
 const HAIRLINE: [number, number, number][] = [
   [205, 197, 10], [222, 189, 10], [239, 184, 10], [256, 182, 10], [273, 184, 10], [290, 189, 10], [307, 197, 10],
+  [214, 187, 8], [298, 187, 8], // fill the corners behind the scallops
 ];
 export const HeadBase = () => (
   <Layer box={[154, 121, 205, 202]}>
@@ -215,10 +216,12 @@ export const EyeOutlines = () => (
   <Layer box={[189, 215, 134, 50]}>
     {EYES.map(cx => <Circle key={cx} cx={cx} cy={241} r={19} fill="none" stroke={C.eyeLine} strokeWidth={4.5} />)}
     {/* resting upper lids */}
-    <Path d={`M206 227 Q222 230 238 227 A21.3 21.3 0 0 0 206 227Z`} fill={C.skin} />
-    <Path d="M206 227 Q222 230 238 227" stroke={C.eyeLine} strokeWidth={4.5} fill="none" strokeLinecap="round" />
-    <Path d={`M274 227 Q290 230 306 227 A21.3 21.3 0 0 0 274 227Z`} fill={C.skin} />
-    <Path d="M274 227 Q290 230 306 227" stroke={C.eyeLine} strokeWidth={4.5} fill="none" strokeLinecap="round" />
+    {EYES.map(cx => (
+      <G key={cx}>
+        <Path d={`M${cx - 15.6} 226.5 Q${cx} 225 ${cx + 15.6} 226.5 A21.3 21.3 0 0 0 ${cx - 15.6} 226.5Z`} fill={C.skin} stroke={C.skin} strokeWidth={2.5} />
+        <Path d={`M${cx - 14} 226.4 Q${cx} 225 ${cx + 14} 226.4`} stroke={C.eyeLine} strokeWidth={4.5} fill="none" strokeLinecap="round" />
+      </G>
+    ))}
     {/* lashes at the outer corners */}
     <Path d="M203 232 L196 228 M201 239 L194 238 M207 226 L201 220 M309 232 L316 228 M311 239 L318 238 M305 226 L311 220"
       stroke={C.eyeLine} strokeWidth={3} strokeLinecap="round" />
@@ -247,6 +250,7 @@ export const BrowR = () => (
 const PUFF: [number, number, number][] = [
   [200, 78, 22], [230, 66, 24], [260, 62, 25], [292, 68, 23], [320, 84, 21],
   [177, 104, 20], [173, 130, 18], [339, 108, 20], [341, 132, 18], [191, 145, 12], [323, 145, 12],
+  [202, 132, 16], [310, 132, 16], // close the gap between the puff and the hair cap
 ];
 export const Hair = () => (
   <Layer box={[151, 33, 212, 128]}>

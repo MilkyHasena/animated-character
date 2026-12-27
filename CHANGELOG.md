@@ -12,7 +12,8 @@ To update, replace the whole `character` folder in your app. Keep your own lines
 - `stop()` now also stops speech. Before, the mouth kept moving.
 - Fixed a small memory leak while a character stayed on screen.
 - Lip sync: about 25 common words that showed the wrong shapes are right now (yes, soup, child, work, watch, sugar...).
-- Every movement and drawing looks the same as before.
+- The mouth eases from one shape to the next while speaking, instead of switching at once.
+- Slightly more awake eyes, and cleaner drawings: no gaps in the woman's hair, no stray lines above the eyes, smoother elbows, and the man's jacket patch is no longer crossed by his sleeve.
 
 ## 19 December 2026
 

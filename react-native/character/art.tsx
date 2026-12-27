@@ -92,11 +92,11 @@ export const Torso = () => (
     <Path d="M183 438 H233 V453 H185Z M277 438 H327 L325 453 H277Z" fill={C.jacketShade} />
     <Path d="M224 326 V438 M286 326 V438" stroke={C.jacketLine} strokeWidth={2} />
     <Path d="M239 276 Q212 280 205 297 L224 324 L239 300Z M271 276 Q298 280 305 297 L286 324 L271 300Z" fill={C.jacketShade} />
-    <Path d="M278 352 V368 Q278 374 284 374 H298 Q304 374 304 368 V352" stroke={C.jacketLine} strokeWidth={2} fill="none" />
-    <Rect x={276} y={338} width={30} height={14} rx={3} fill={C.hair} />
-    <Rect x={278} y={340.5} width={26} height={3.5} fill="#2f9e44" />
-    <Rect x={278} y={344} width={26} height={5.5} fill="#f5c518" />
-    <Path d="M278 349.5 L281.25 344 L284.5 349.5Z M284.5 349.5 L287.75 344 L291 349.5Z M291 349.5 L294.25 344 L297.5 349.5Z M297.5 349.5 L300.75 344 L304 349.5Z" fill="#d92c20" />
+    <Path d="M278 352 V368 Q278 374 284 374 H294 Q300 374 300 368 V352" stroke={C.jacketLine} strokeWidth={2} fill="none" />
+    <Rect x={276} y={338} width={26} height={14} rx={3} fill={C.hair} />
+    <Rect x={278} y={340.5} width={22} height={3.5} fill="#2f9e44" />
+    <Rect x={278} y={344} width={22} height={5.5} fill="#f5c518" />
+    <Path d="M278 349.5 L280.75 344 L283.5 349.5Z M283.5 349.5 L286.25 344 L289 349.5Z M289 349.5 L291.75 344 L294.5 349.5Z M294.5 349.5 L297.25 344 L300 349.5Z" fill="#d92c20" />
   </Layer>
 );
 
@@ -104,16 +104,16 @@ export const Torso = () => (
 export const ArmLUpper = () => (
   <Layer box={[148, 298, 81, 112]}>
     <Line x1={190} y1={320} x2={170} y2={386} stroke={C.jacket} strokeWidth={40} strokeLinecap="round" />
-    <Path d="M207 336 L190 388" stroke={C.jacketLine} strokeWidth={2} strokeLinecap="round" />
+    <Path d="M204 346 L195.5 372" stroke={C.jacketLine} strokeWidth={2} strokeLinecap="round" />
   </Layer>
 );
 export const ForearmL = () => (
-  <Layer box={[147, 365, 44, 84]}><Line x1={170} y1={386} x2={168} y2={428} stroke={C.jacket} strokeWidth={38} strokeLinecap="round" /></Layer>
+  <Layer box={[147, 365, 44, 84]}><Line x1={170} y1={386} x2={168} y2={424} stroke={C.jacket} strokeWidth={40} strokeLinecap="round" /></Layer>
 );
 export const CuffL = () => (
   <Layer box={[144, 389, 48, 60]}>
     <Rect x={147} y={424} width={42} height={22} rx={6} fill={C.jacketShade} />
-    <Path d="M189 392 L187 424" stroke={C.jacketLine} strokeWidth={2} strokeLinecap="round" />
+    <Path d="M188.5 404 L187.5 424" stroke={C.jacketLine} strokeWidth={2} strokeLinecap="round" />
   </Layer>
 );
 // Hand hanging at his side: palm toward his leg, thumb in front, fingers loosely curled.
@@ -463,10 +463,13 @@ export const EyeOutlines = () => (
     <Circle cx={220} cy={190} r={21} fill="none" stroke={C.eyeLine} strokeWidth={4.5} />
     <Circle cx={288} cy={190} r={21} fill="none" stroke={C.eyeLine} strokeWidth={4.5} />
     {/* resting upper lids */}
-    <Path d={`M202.2 175 Q220 178 237.8 175 A23.3 23.3 0 0 0 202.2 175Z`} fill={C.skin} />
-    <Path d="M202.2 175 Q220 178 237.8 175" stroke={C.eyeLine} strokeWidth={4.5} fill="none" strokeLinecap="round" />
-    <Path d={`M270.2 175 Q288 178 305.8 175 A23.3 23.3 0 0 0 270.2 175Z`} fill={C.skin} />
-    <Path d="M270.2 175 Q288 178 305.8 175" stroke={C.eyeLine} strokeWidth={4.5} fill="none" strokeLinecap="round" />
+    {/* the fill is stroked too, so no trace of the outline shows above the lid */}
+    {[220, 288].map(cx => (
+      <G key={cx}>
+        <Path d={`M${cx - 16.9} 174 Q${cx} 171.5 ${cx + 16.9} 174 A23.3 23.3 0 0 0 ${cx - 16.9} 174Z`} fill={C.skin} stroke={C.skin} strokeWidth={2.5} />
+        <Path d={`M${cx - 15.2} 173.8 Q${cx} 171.5 ${cx + 15.2} 173.8`} stroke={C.eyeLine} strokeWidth={4.5} fill="none" strokeLinecap="round" />
+      </G>
+    ))}
   </Layer>
 );
 // Squeezed shut: > <

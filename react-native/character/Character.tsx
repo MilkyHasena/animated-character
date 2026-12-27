@@ -140,7 +140,7 @@ const ART: Record<Variant, typeof WomanArt> = { man: Art, woman: WomanArt };
 // Joint pivots and sparkle spots for each character, in canvas units.
 type XY = [x: number, y: number];
 type Rig = {
-  shoulderL: XY; elbowL: XY; axis: number; neck: XY; hair: XY; eyes: XY; browL: XY; browR: XY;
+  shoulderL: XY; elbowL: XY; axis: number; neck: XY; hair: XY; eyes: XY; mouth: XY; browL: XY; browR: XY;
   hipL: XY; hipR: XY; ankleL: XY; ankleR: XY; // where each leg and shoe turns
   clap: XY; // where the palms meet in a clap
   // mic drop: the held mic's scale pivot (in the forearm's own canvas units), where the mic is when
@@ -152,17 +152,17 @@ type Rig = {
 const RIGS: Record<Variant, Rig> = {
   man: {
     shoulderL: [190, 320], elbowL: [170, 386], axis: 255,
-    neck: [255, 268], hair: [255, 130], eyes: [254, 190], browL: [219, 154], browR: [289, 154], clap: [255, 330],
+    neck: [255, 268], hair: [255, 130], eyes: [254, 190], mouth: [255, 246], browL: [219, 154], browR: [289, 154], clap: [255, 330],
     hipL: [224, 452], hipR: [289, 452], ankleL: [215, 648], ankleR: [305, 648],
-    micGrip: [161.5, 463.6], micDrop: [45.7, 318.1], thud: [64, 682],
+    micGrip: [161.5, 463.6], micDrop: [45.7, 318.1], thud: [62, 668],
     sparks: [{ cx: 92, cy: 262, r: 11 }, { cx: 118, cy: 222, r: 8 }, { cx: 84, cy: 300, r: 7 }],
     cheer: [{ cx: 34, cy: 128, r: 13 }, { cx: 118, cy: 92, r: 9 }, { cx: 476, cy: 128, r: 13 }, { cx: 392, cy: 92, r: 9 }, { cx: 48, cy: 290, r: 8 }, { cx: 462, cy: 290, r: 8 }],
   },
   woman: {
     shoulderL: [196, 350], elbowL: [172, 410], axis: 256,
-    neck: [256, 318], hair: [256, 150], eyes: [256, 241], browL: [220, 205], browR: [292, 205], clap: [256, 355],
+    neck: [256, 318], hair: [256, 150], eyes: [256, 241], mouth: [256, 288], browL: [220, 205], browR: [292, 205], clap: [256, 355],
     hipL: [222, 440], hipR: [290, 440], ankleL: [213, 648], ankleR: [316, 648],
-    micGrip: [163.5, 487.6], micDrop: [55.2, 341.8], thud: [73, 682],
+    micGrip: [163.5, 487.6], micDrop: [55.2, 341.8], thud: [71, 668],
     sparks: [{ cx: 94, cy: 286, r: 11 }, { cx: 120, cy: 246, r: 8 }, { cx: 86, cy: 324, r: 7 }],
     cheer: [{ cx: 40, cy: 158, r: 13 }, { cx: 112, cy: 112, r: 9 }, { cx: 472, cy: 158, r: 13 }, { cx: 400, cy: 112, r: 9 }, { cx: 54, cy: 318, r: 8 }, { cx: 458, cy: 318, r: 8 }],
   },
@@ -210,7 +210,8 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
 
   // speech has its own values, so a reaction can take over the face and speech carries on afterwards
   const sayMouth = useSharedValue(-1), sayNod = useSharedValue(0), sayBrow = useSharedValue(0);
-  const speech = useRef({ sayMouth, sayNod, sayBrow }).current;
+  const sayWide = useSharedValue(1), sayOpen = useSharedValue(1);
+  const speech = useRef({ sayMouth, sayWide, sayOpen, sayNod, sayBrow }).current;
   const reacting = useSharedValue(false);
   const shownMouth = useDerivedValue(() => (reacting.value || sayMouth.value < 0 ? mouth.value : sayMouth.value));
 
@@ -256,6 +257,7 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
     transform: [{ translateY: (iHeadY.value + headY.value + (reacting.value ? 0 : sayNod.value)) * k },
       ...pivot(k, rig.neck[0], rig.neck[1], [{ rotate: `${iHeadRot.value + head.value}deg` }])] as any,
   }));
+  const sTalk = useAnimatedStyle(() => ({ transform: pivot(k, rig.mouth[0], rig.mouth[1], [{ scaleX: sayWide.value }, { scaleY: sayOpen.value }]) as any }));
   const sHair = useAnimatedStyle(() => ({ transform: pivot(k, rig.hair[0], rig.hair[1], [{ scaleY: hairScaleY.value }]) as any }));
   const sEyes = useAnimatedStyle(() => ({ transform: pivot(k, rig.eyes[0], rig.eyes[1], [{ scaleY: blinkY.value }]) as any }));
   const sPupils = useAnimatedStyle(() => ({
@@ -283,6 +285,8 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
   };
   const hush = () => {
     sayMouth.value = -1;
+    sayWide.value = 1;
+    sayOpen.value = 1;
     sayNod.value = withTiming(0, { duration: 120 }); // the last word may still be mid-nod
     sayBrow.value = withTiming(0, { duration: 120 });
   };
@@ -387,6 +391,7 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
       <Part style={sShadow}><Art.Shadow /></Part>
       <Part style={sRig}>
         {/* the dropped mic, behind the arm so it falls out from under the opening fingers */}
+        <ClapPop p={parts.thud} k={k} at={rig.thud} />
         <Part style={sMicFall}><Art.Mic x={rig.micDrop[0]} y={rig.micDrop[1]} /></Part>
         <Part style={sHips}>
           <Part style={sLegL}><Part style={sShoeL}><A.ShoeL /></Part><A.LegL /></Part>
@@ -416,7 +421,9 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
               <Swap value={shownMouth} is={MOUTH.sad}><A.MouthSad /></Swap>
               <Swap value={shownMouth} is={MOUTH.flat}><A.MouthFlat /></Swap>
               <Swap value={shownMouth} is={MOUTH.smirk}><A.MouthSmirk /></Swap>
-              {SHAPES.map(s => <Swap key={s} value={shownMouth} is={MOUTH[s]}><A.MouthTalk shape={s} /></Swap>)}
+              <Part style={sTalk}>
+                {SHAPES.map(s => <Swap key={s} value={shownMouth} is={MOUTH[s]}><A.MouthTalk shape={s} /></Swap>)}
+              </Part>
               <Swap value={eyes} not={[EYES.happy, EYES.shut]}>
                 <Part style={sEyes}>
                   <A.EyeWhites />
@@ -453,7 +460,6 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
             <ClapPop p={parts.pop} k={k} at={rig.clap} />
           </Part>
         </Part>
-        <ClapPop p={parts.thud} k={k} at={rig.thud} />
         <Sparkle p={parts.spark1} k={k} {...rig.sparks[0]} />
         <Sparkle p={parts.spark2} k={k} {...rig.sparks[1]} />
         <Sparkle p={parts.spark3} k={k} {...rig.sparks[2]} />
