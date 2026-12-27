@@ -12,6 +12,13 @@ _Avoid_: Avatar
 A one-off animation the app asks for, such as correct, wave or dance, after which the character returns to rest.
 _Avoid_: Gesture, state
 
+**Motion**:
+The keyframes behind a reaction or a stretch of speech: which part is where at which moment.
+_Avoid_: Timeline, animation data
+
+**Rest**:
+The pose a character has when nothing is playing. Every reaction starts and ends there.
+
 **Idle**:
 The quiet, endless motion of a character that isn't reacting: breathing, blinking, glancing.
 

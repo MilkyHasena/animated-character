@@ -1,5 +1,6 @@
 // Turns text into mouth shapes for Character.say(): text -> sounds -> shapes -> a timeline that fits the audio.
 // Pure functions, no React, so they are easy to test.
+import { MOUTH, Motion, Row, sample } from './motion';
 import { SOUNDS_LIKE } from './words';
 
 // The mouth shapes used for speech (often called visemes), each shared by sounds that look the same on the lips.
@@ -27,7 +28,7 @@ const LONG = '(?=[^aeiouwxy](?:e[sdr]?|0l|ing)s?$)'; // a vowel made long by the
 const ENGLISH = ([
   // beginnings and endings
   ['^kn', 'L'], ['^gn', 'L'], ['^wr', 'R'], ['^ps', 'S'], ['^wh(?=o)', 'K'], ['^gh', 'K'], ['^y', 'e'],
-  ['mb$', 'M'], ['tion', 'ShL'], ['[sc]ion', 'ShL'], ['ture$', 'Sh'], ['dge', 'S'], ['nge', 'LS'], ['0', 'h'],
+  ['mb$', 'M'], ['tion', 'ShL'], ['[sc]ion', 'ShL'], ['ture$', 'Sh'], ['ild$|ind$', 'AeL'], ['dge', 'S'], ['nge', 'LS'], ['0', 'h'],
   // consonant pairs
   ['sch', 'SK'], ['tch', 'S'], ['[cs]h', 'S'], ['ph', 'F'], ['th', 'L'], ['wh', 'R'], ['ck', 'K'], ['qu', 'KR'], ['ng', 'K'],
   // vowel groups
@@ -51,7 +52,7 @@ function english(word: string): string {
     // needed to say the ending ("boxes", "wanted")
     const ending = w.slice(i);
     const silent = (ending === 'e' || (ending === 'es' && !/[sxzcgh]/.test(w[i - 1])) || (ending === 'ed' && !/[td]/.test(w[i - 1])))
-      && /[aeiouy]/.test(w.slice(0, i));
+      && /[aeiou]|.y/.test(w.slice(0, i)); // a y at the very start is a consonant: "yes"
     if (silent) { i++; continue; }
     const rule = ENGLISH.find(([re]) => { re.lastIndex = i; return re.test(w); });
     out += rule ? rule[1] : '';
@@ -178,4 +179,21 @@ export function mouthCues(text: string, { duration, wordTimes }: SayOptions = {}
     total = part.end;
   });
   return { cues, total };
+}
+
+// The same as something to play: the mouth, plus (unless `moves` is false) a tiny nod on each word and a lift of the
+// eyebrows on every third. sayMouth is -1 when not speaking.
+export function speechMotion(text: string, options?: SayOptions, moves = true): Motion<'sayMouth' | 'sayNod' | 'sayBrow'> {
+  const { cues, total } = mouthCues(text, options);
+  const sayMouth: Row[] = [[0, -1], ...cues.map((c): Row => [c.at, MOUTH[c.shape], 'step'])];
+  if (!moves) return { duration: total, tracks: { sayMouth } };
+  const starts = cues.filter(c => c.wordStart).map(c => c.at);
+  // up to `peak` and back at each start; a new one takes over from wherever the last one had got to
+  const bumps = (at: number[], peak: number, up: number, down: number): Row[] => at.reduce((rows: Row[], t) => {
+    const from = sample(rows, t);
+    return [...rows.filter(r => r[0] < t), [t, from], [t + up, peak], [t + up + down, 0]];
+  }, [[0, 0]]);
+  return { duration: total, tracks: {
+    sayMouth, sayNod: bumps(starts, 2.5, 90, 220), sayBrow: bumps(starts.filter((_, i) => i % 3 === 0), -4, 120, 350),
+  } };
 }

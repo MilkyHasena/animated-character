@@ -3,6 +3,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
+import { MIC_POSE } from './motion';
 import type { Shape } from './speech';
 
 export const VIEW_W = 512;
@@ -214,10 +215,8 @@ export const HandOpen = ({ c = C, dx = 0, dy = 0 }: HandProps = {}) => (
 );
 
 // ---- mic drop ----
-// The arm pose the mic-drop hands are drawn for: arm held out to the side, forearm slightly up.
-// The hands and the held mic below are drawn the way they look in that pose, then turned back by
+// The hands and the held mic below are drawn the way they look in MIC_POSE, then turned back by
 // the pose's total angle so they come out right once the arm is in it.
-export const MIC_POSE = { arm: 62, fore: 33 };
 const MIC_TURN = -(MIC_POSE.arm + MIC_POSE.fore);
 const MIC = { head: '#cfd6dd', mesh: '#97a3af', shine: '#ffffff', band: '#3b4048', handle: '#2b2f36', handleShine: '#4d5560' };
 

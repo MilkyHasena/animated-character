@@ -29,13 +29,15 @@ Supported versions: react-native-svg 13+ and react-native-reanimated 3.5+ (inclu
 
 ## 2. Copy the folder
 
-Copy this whole `character/` folder into the app, for example to `src/components/character/`. It has six files:
+Copy this whole `character/` folder into the app, for example to `src/components/character/`. It has eight files:
 
 | File | What it is |
 |---|---|
 | `Character.tsx` | The component. This is the only file you import from. |
 | `art.tsx` | The man's drawings, plus the pieces both characters share. You shouldn't need to edit it. |
 | `art-woman.tsx` | The woman's drawings. |
+| `reactions.ts` | Every reaction as plain keyframes. Edit it to change or add a reaction. |
+| `motion.ts` | The parts, their resting values, and how keyframes are read. You shouldn't need to edit it. |
 | `speech.ts` | Lip sync: turns text into mouth shapes for `say()`. You shouldn't need to edit it. |
 | `words.ts` | A list of words that don't sound the way they're spelled. Add your own names and words here. |
 | `ExampleScreen.tsx` | A demo screen with buttons and a quiz. Optional; delete it once you've seen it work. |
@@ -55,8 +57,8 @@ function LessonScreen() {
   }
 
   async function onAnswer(isCorrect: boolean) {
-    await character.current?.play(isCorrect ? 'correct' : 'wrong');
-    // runs after the reaction has finished, e.g. go to the next question
+    const finished = await character.current?.play(isCorrect ? 'correct' : 'wrong');
+    if (finished) goToNextQuestion(); // false if another reaction or stop() cut it short
   }
 
   return <Character ref={character} variant="woman" size={200} />;
@@ -114,7 +116,7 @@ To drive the mouth yourself, for example from a voice service that sends its own
 
 Good to know:
 - If there's too little time for every sound, the less visible ones are skipped so the mouth doesn't flicker.
-- A new `say()` cancels the previous one; `say('')` just stops. While a reaction plays, the reaction controls the face.
+- A new `say()` cancels the previous one; `say('')` or `stop()` just stops. The promise gives `true` when the speech finished, `false` when it was cut short. While a reaction plays, the reaction controls the face.
 - Use `say()` **instead of** `talking`, which only flaps the mouth at random.
 
 ## Animation states
@@ -135,18 +137,19 @@ Good to know:
 | **Mic drop** | `ref.current.play('micDrop')` | 4.0 s | Big wins: a perfect lesson, finishing a level, a long streak. Holds a mic out to the side with a smug look, pauses, drops it (it bounces on the floor and fades), then nods. Too long for after every answer. |
 | **Dance** | `ref.current.play('dance')` | 4.4 s | An achievement: a badge, a level up, a finished course. Six beats of side-to-side steps with the arms pumping, then a star jump and a landing with both arms up and sparkles. |
 | **Blink** | `ref.current.blink()` | 0.16 s | Rarely needed; idle already blinks. |
-| **Stop** | `ref.current.stop()` | instant | Cancels a running reaction and returns to rest, e.g. when leaving the screen. |
+| **Stop** | `ref.current.stop()` | instant | Cancels a running reaction and any speech, and returns to rest. |
 
 Rules:
-- `play()` returns a Promise that resolves when the reaction finishes, so you can `await` it before moving on.
+- `play()` returns a Promise, so you can `await` it before moving on. It gives `true` when the reaction finished and `false` when something else cut it short (another `play()` or `stop()`), so check it before going to the next question. If the character's screen closes first, it never resolves.
 - Starting a new reaction cancels the current one, so calling `play` quickly in a row is safe.
 - While a reaction plays it controls the face; talking resumes automatically afterwards if `talking` is still true.
 - **Impatient** never plays by itself. Start a timer when a question appears and call it if there's no answer, for example:
   ```tsx
   useEffect(() => {
+    if (answered) return;
     const t = setTimeout(() => character.current?.play('impatient'), 15000); // 15 s without an answer
-    return () => clearTimeout(t); // a new question or an answer cancels it
-  }, [questionId]);
+    return () => clearTimeout(t); // a new question cancels it, and so does an answer
+  }, [questionId, answered]);
   ```
 - If the phone's **Reduce Motion** setting is on, the idle loop is switched off but reactions still play, because they're answer feedback.
 
@@ -159,6 +162,8 @@ Rules:
 | `talking` | boolean | `false` | Mouth flaps continuously while true. Prefer `say()`. |
 | `idle` | boolean | `true` | The looping idle motion. |
 | `style` | ViewStyle | | For positioning (margins etc.). |
+
+**Leave some room above.** In the high five and the dance the hair rises above the character's box by up to 10% of `size` (20 points at `size={200}`). If a parent has `overflow: 'hidden'`, give the character a top margin of that much.
 
 The character doesn't take touches, so put it inside a `Pressable` if you want it tappable.
 
@@ -200,11 +205,11 @@ armR.value = withSequence(withTiming(30, { duration: 400 }), withTiming(0, { dur
 
 `MOUTH`, `HAND` and `EYES` are exported from `Character.tsx`. Call `stop()` to put every part back to rest.
 
-To add a new built-in reaction, copy one of the entries in the `MAN` and `WOMAN` reaction sets (or the `shared` set used by both) at the bottom of `Character.tsx` and add its name to the `Reaction` type.
+To add a new built-in reaction, open `reactions.ts`, copy one of the entries, change its keyframes and add its name to `MotionName`. `play()` then accepts it. Entries in `MAN` and `WOMAN` differ per character; those in `shared` are used by both, with each character's own arm angles.
 
 ## Performance
 
-All motion runs on the UI thread through Reanimated. Each body part is drawn once, cropped to its own size and kept as a cached bitmap (`renderToHardwareTextureAndroid` / `shouldRasterizeIOS`), so animating only moves those bitmaps around.
+All motion runs on the UI thread through Reanimated. Each body part is drawn once, cropped to its own size and kept as a cached bitmap (`renderToHardwareTextureAndroid` / `shouldRasterizeIOS`), so animating only moves those bitmaps around. A reaction runs from a single clock on the UI thread, so it stays smooth and in step even while your JavaScript is busy, and re-rendering the screen around the character costs next to nothing.
 
 **Judge speed only in a release build on a real phone.** Debug builds (anything served by Metro) run with development checks and no optimisation, and emulators often lack proper GPU acceleration, so a character can stutter there and still run smoothly for users.
 

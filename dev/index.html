@@ -1,0 +1,19 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Character preview</title>
+  <style>html, body, #root { height: 100%; margin: 0; background: #f4f6f8 }</style>
+  <script>
+    // A hidden preview pane pauses animation frames, and the computer's own Reduce Motion setting would switch the
+    // idle motion off, so work around both. (?reduced previews the Reduce Motion behaviour.)
+    window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 16);
+    window.cancelAnimationFrame = id => clearTimeout(id);
+    const media = window.matchMedia.bind(window);
+    window.matchMedia = q => q.includes('reduced-motion')
+      ? { matches: location.search.includes('reduced') === !q.includes('no-preference'), media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }
+      : media(q);
+  </script>
+</head>
+<body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+</html>

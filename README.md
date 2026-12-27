@@ -54,24 +54,29 @@ export function LessonScreen({ question, onNext }) {
   const character = useRef<CharacterHandle>(null);
 
   // 1. Speaking: start the lip sync at the moment the sound starts, with the sound's length
+  const playing = useRef<Audio.Sound | null>(null);
   async function speak(text: string, clip: number) {
+    await playing.current?.unloadAsync();
     const { sound, status } = await Audio.Sound.createAsync(clip);
+    playing.current = sound;
     await sound.playAsync();
-    await character.current?.say(text, { duration: status.isLoaded ? status.durationMillis : undefined });
-    sound.unloadAsync();
+    character.current?.say(text, { duration: status.isLoaded ? status.durationMillis : undefined });
   }
+  useEffect(() => () => { playing.current?.unloadAsync(); }, []); // leaving the screen stops the sound
 
-  // 2. Answers: await the reaction, then move on
+  // 2. Answers: wait for the reaction, then move on
+  const impatient = useRef<ReturnType<typeof setTimeout>>();
   async function answer(isCorrect: boolean) {
-    await character.current?.play(isCorrect ? 'correct' : 'wrong');
-    onNext();
+    clearTimeout(impatient.current);
+    const finished = await character.current?.play(isCorrect ? 'correct' : 'wrong');
+    if (finished) onNext(); // false if a second tap started another reaction, so you never skip a question
   }
 
-  // 3. Impatient: only plays if no answer comes within 15 s
+  // 3. Impatient: only plays if no answer comes within 15 s (answer() cancels it)
   useEffect(() => {
     speak(question.word, question.audio);
-    const timer = setTimeout(() => character.current?.play('impatient'), 15000);
-    return () => clearTimeout(timer); // an answer or the next question cancels it
+    impatient.current = setTimeout(() => character.current?.play('impatient'), 15000);
+    return () => clearTimeout(impatient.current); // so does the next question, or leaving the screen
   }, [question.id]);
 
   // 4. Achievements: call it when your app awards one
@@ -83,9 +88,9 @@ export function LessonScreen({ question, onNext }) {
 
 Things to know:
 - **Pick a character** with `variant="man"` or `variant="woman"`. Both have exactly the same calls; she moves a little bouncier.
-- **Size** is the width in points; the height is 1.4 times the width.
+- **Size** is the width in points; the height is 1.4 times the width. Leave about 10% of the size free above it, because the hair rises out of the box in the jumps.
 - **Always `await play()`** instead of waiting a fixed time. The reactions take 1.9 to 4.4 seconds, and `wrong` changes length because it takes turns.
-- **Starting a new reaction or `say()` cancels the current one**, so it's safe to call them quickly in a row. `stop()` returns to rest at once, for example when leaving the screen.
+- **Starting a new reaction or `say()` cancels the current one**, so it's safe to call them quickly in a row. `stop()` ends any reaction and speech at once.
 - **A word's mouth looks wrong?** Add it to [`words.ts`](react-native/character/words.ts), spelled the way it sounds, e.g. `colonel: 'kernel'`.
 - **Don't use the old `talking` prop.** It only flaps the mouth at random; `say()` does the lip sync.
 
@@ -97,15 +102,17 @@ Things to know:
 
 ## Updating to a new version
 
-Download the repository again and replace the whole `character` folder in your app. If you added words to `words.ts`, copy your lines into the new one first. New versions keep the existing calls working, so no other changes are needed unless the [commit history](https://github.com/MilkyHasena/animated-character/commits/main) says so.
+Download the repository again and replace the whole `character` folder in your app. If you added words to `words.ts`, copy your lines into the new one first. New versions keep the existing calls working, so nothing else is needed unless the [change log](CHANGELOG.md) says so. It lists what changed in each version.
 
 ## What's in this repository
 
 | Folder | What it is |
 |---|---|
 | [`react-native/character`](react-native/character) | **The component the app uses**, with both characters, and its [developer guide](react-native/character/README.md): every call, prop, animation value, performance and troubleshooting. |
-| [`web`](web) | An early browser demo of the man (plain SVG + JavaScript). Not used by the app. To view it: `python -m http.server 8765 -d web`, then open http://localhost:8765. |
+| [`web`](web) | An early browser demo of the man (plain SVG + JavaScript). Not used by the app. To view it: `npx serve web`, then open the address it prints. |
 | [`design`](design) | The early version of the man as layered SVG, including a Figma-friendly sheet of his poses. Not used by the app. |
+| [`dev`](dev) | Preview and automatic checks for people who change the character itself. Not used by the app. |
+| [`CHANGELOG.md`](CHANGELOG.md) | What changed in each version. |
 | [`CONTEXT.md`](CONTEXT.md) | The words we use for this project (reaction, mouth shape, lip sync…). |
 
 The web demo and design files show an earlier version of the man without the newer animations or the woman. Only the React Native component is kept up to date.
