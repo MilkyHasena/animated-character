@@ -1,10 +1,20 @@
 # Animated characters
 
-Two Duolingo-style animated mascots for a language-learning app, a **man** and a **woman**, as a React Native component. They breathe and blink on their own, lip sync to English and Amharic, and react to the learner with ten animations.
+Duolingo-style animated mascots for a language-learning app, as React Native components: a **fox** that welcomes people on the first screen, and a **man** and a **woman** for the lessons. The man and woman lip sync to English and Amharic and react to the learner with ten animations.
 
 This page tells you everything you need to add them to the app. The [developer guide](react-native/character/README.md) has the full reference.
 
-## What you get
+## The welcome screen: the fox
+
+```tsx
+import { Fox } from './components/character/Fox';
+
+<Fox size={320} />
+```
+
+The fox pops up, waves hello, then keeps breathing, swaying its tail and looking around. Leave about 18% of its size free above it for the jump. Setup is the same as below; [the guide](react-native/character/README.md#the-fox-welcome-screen) shows how to replay the wave.
+
+## What you get in lessons: the man and woman
 
 - **Idle:** gentle breathing, swaying, blinking and glancing, all the time, with no code.
 - **Lip sync:** `say(text, { duration })` moves the mouth through the shapes of the sounds in the text, fitted to your audio clip. English and Amharic / Ge'ez.

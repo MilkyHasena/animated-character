@@ -2,11 +2,14 @@
 import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Character, CharacterHandle, Variant } from './Character';
+import { Fox, FoxHandle } from './Fox';
 
 const QUESTION = { prompt: 'What does "hola" mean?', answers: ['Hello', 'Goodbye', 'Thank you'], correct: 0 };
 
 export default function ExampleScreen() {
   const character = useRef<CharacterHandle>(null);
+  const fox = useRef<FoxHandle>(null);
+  const [showFox, setShowFox] = useState(true);
   const [talking, setTalking] = useState(false);
   const [variant, setVariant] = useState<Variant>('woman');
 
@@ -15,6 +18,19 @@ export default function ExampleScreen() {
     await character.current?.play(index === QUESTION.correct ? 'correct' : 'wrong');
     // the reaction has finished here: go to the next question, etc.
   };
+
+  if (showFox) {
+    return (
+      <View style={[styles.screen, { paddingTop: 60 }]}>
+        <Fox ref={fox} size={340} />
+        <View style={styles.row}>
+          <Button label="Hello" onPress={() => fox.current?.play('hello')} />
+          <Button label="Wave" onPress={() => fox.current?.play('wave')} />
+          <Button label="Show the man and woman" onPress={() => setShowFox(false)} />
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>
@@ -34,6 +50,7 @@ export default function ExampleScreen() {
         <Button label='Say "ሰላም"' onPress={() => character.current?.say('ሰላም')} />
         <Button label='Say a sentence' onPress={() => character.current?.say('Good morning, how are you today?')} />
         <Button label={talking ? 'Stop talking' : 'Talk'} onPress={() => setTalking(t => !t)} />
+        <Button label="Show the fox" onPress={() => setShowFox(true)} />
         <Button label="Switch character" onPress={() => setVariant(v => (v === 'man' ? 'woman' : 'man'))} />
       </View>
 

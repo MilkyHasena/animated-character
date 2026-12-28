@@ -17,6 +17,7 @@ npm run snapshots   # accept the current look as the new reference
 |---|---|
 | `/` | The example screen |
 | `/?sheet=dance` | A filmstrip of one reaction, both characters. Add `&frames=16`, `&size=200`, or `&from=2900&to=3500` to look closer |
+| `/?fox` | The fox greeting. `/?fox=wave&frames=10&size=230&reduced` is a filmstrip (also `hello`, `moment0` to `moment4`); `/?fox=wave&ms=900` freezes one moment |
 | `/?sheet=mouths` | Every mouth shape |
 | `/?sheet=all` | One moment of every reaction |
 | `/?pose&size=900` | Both characters, still. In the console: `pose('facepalm', 900)` freezes them at 900 ms |

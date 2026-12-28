@@ -1,6 +1,7 @@
 // Checks on the animation data and the lip sync that need no screen.
 import { EYES, HAND, MOUTH, PartName, REST, sample } from '../../react-native/character/motion';
 import { MOTIONS } from '../../react-native/character/reactions';
+import { FOX_MOMENTS, FOX_MOTIONS, FOX_REST } from '../../react-native/character/fox-motions';
 import { mouthCues, sounds, speechMotion } from '../../react-native/character/speech';
 
 // word -> sounds (see SOUND in speech.ts). A changed spelling rule that breaks one of these shows up here.
@@ -30,6 +31,13 @@ export function run(): string[] {
       const hidden = /^(spark\d|pop|thud|cheer)$/.test(part) ? [0, 1] : /^mic(Y|Rot)$/.test(part) && sample(tracks.micFade!, duration) === 0 ? [rows.at(-1)![1]] : [rest];
       expect(hidden.includes(sample(rows, duration)), `${at}: ends at ${sample(rows, duration)} instead of ${rest}`);
     }
+  }
+  for (const [name, { duration, tracks }] of [...Object.entries(FOX_MOTIONS), ...FOX_MOMENTS.map((m, i) => [`moment${i}`, m] as const)]) for (const [part, rows] of Object.entries(tracks)) {
+    const at = `fox ${name} ${part}`, rest = FOX_REST[part as keyof typeof FOX_REST];
+    expect(rows[0][0] === 0, `${at}: must start with a keyframe at 0`);
+    rows.forEach((r, i) => expect(Number.isFinite(r[1]) && (!i || r[0] >= rows[i - 1][0]), `${at}: keyframe ${i} is out of order or not a number`));
+    expect(rows.at(-1)![0] <= duration, `${at}: runs past the end of the motion`);
+    expect(sample(rows, duration) === rest, `${at}: ends at ${sample(rows, duration)} instead of ${rest}`);
   }
   // the curve must match the one the motions were designed with
   for (const [x, y] of [[0, 0], [0.25, 0.1577], [0.5, 0.5], [0.75, 0.8423], [1, 1]]) {

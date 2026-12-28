@@ -5,14 +5,15 @@
 // a joint rotates around its pivot point given in those canvas units. The movements themselves are plain
 // data: reactions.ts for the reactions, speech.ts for the lip sync, motion.ts for how both are played.
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
-import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import Animated, {
-  Easing, ReduceMotion, SharedValue, cancelAnimation, useAnimatedReaction, useAnimatedStyle, useDerivedValue,
-  useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming,
+import { StyleProp, View, ViewStyle } from 'react-native';
+import {
+  SharedValue, cancelAnimation, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue,
+  withDelay, withRepeat, withSequence, withTiming,
 } from 'react-native-reanimated';
 import * as Art from './art';
 import * as WomanArt from './art-woman';
-import { EYES, HAND, MOUTH, Motion, PartName, REST, sample } from './motion';
+import { EYES, HAND, MOUTH, PartName, REST } from './motion';
+import { Part, Swap, always, ease, noTouch, pivot, usePlayer } from './player';
 import { MOTIONS, MotionName, Variant } from './reactions';
 import { SayOptions, Shape, speechMotion } from './speech';
 
@@ -56,19 +57,6 @@ const SHAPES: Shape[] = ['closed', 'teethLip', 'tongue', 'teeth', 'ah', 'ee', 'o
 export type CharacterParts = Record<PartName, SharedValue<number>>;
 const PARTS = Object.keys(REST) as PartName[];
 
-const ease = Easing.inOut(Easing.ease);
-// Reactions are answer feedback, so they play even with the phone's Reduce Motion setting on.
-// The idle loop does respect that setting.
-const always = ReduceMotion.Never;
-
-// Rotate/scale around a canvas point. Layers are full-size, so the View centre is canvas (256, 360).
-type Op = { rotate: string } | { scale: number } | { scaleX: number } | { scaleY: number };
-function pivot(k: number, px: number, py: number, ops: Op[]) {
-  'worklet';
-  const dx = (px - 256) * k, dy = (py - 360) * k;
-  return [{ translateX: dx }, { translateY: dy }, ...ops, { translateX: -dx }, { translateY: -dy }];
-}
-
 const FLOOR = 684; // underside of the shoes
 // How far a leg leans (deg) to keep its foot in place when the hips have shifted sideways by hipX.
 function legLean(hip: [number, number], hipX: number) {
@@ -80,59 +68,6 @@ function legTurn(k: number, hip: [number, number], hipX: number, swing: number, 
   const length = FLOOR - hip[1];
   return pivot(k, hip[0], hip[1], [{ rotate: `${legLean(hip, hipX) + swing}deg` }, { scaleY: (length - shorten) / length }]) as any;
 }
-
-const Part = ({ style, children }: { style?: any; children: React.ReactNode }) => (
-  <Animated.View style={[StyleSheet.absoluteFill, styles.noTouch, style]}>{children}</Animated.View>
-);
-
-// Plays motions on a set of parts. A single clock (ms since the start) runs on the UI thread and every part is read
-// off its keyframes at that time, so parts can't drift apart and a busy JS thread doesn't delay them.
-function usePlayer<Name extends string>(parts: Record<Name, SharedValue<number>>) {
-  const clock = useSharedValue(0);
-  const current = useSharedValue<Motion<Name> | null>(null);
-  const end = useRef<{ timer?: ReturnType<typeof setTimeout>; resolve?: (finished: boolean) => void }>({});
-  useAnimatedReaction(() => ({ t: clock.value, motion: current.value }), ({ t, motion }) => {
-    if (!motion) return;
-    for (const name in motion.tracks) parts[name].value = sample(motion.tracks[name]!, t);
-  });
-  return useMemo(() => {
-    const finish = (finished: boolean) => {
-      const { timer, resolve } = end.current;
-      end.current = {};
-      clearTimeout(timer);
-      cancelAnimation(clock);
-      current.value = null;
-      resolve?.(finished);
-    };
-    return {
-      cancel: () => finish(false),
-      /** For unmounting: stops without resolving, so code awaiting it doesn't run on a screen that is gone. */
-      drop() {
-        end.current.resolve = undefined;
-        finish(false);
-      },
-      /** `onEnd` runs just before the promise resolves, when the motion wasn't cut short. */
-      play(motion: Motion<Name>, onEnd: () => void) {
-        finish(false);
-        clock.value = 0;
-        current.value = motion;
-        clock.value = withTiming(motion.duration, { duration: motion.duration, easing: Easing.linear, reduceMotion: always });
-        return new Promise<boolean>(resolve => {
-          const timer = setTimeout(() => { end.current.resolve = undefined; finish(true); onEnd(); resolve(true); }, motion.duration);
-          end.current = { timer, resolve };
-        });
-      },
-    };
-  }, []);
-}
-
-// Shows its children only while `value` equals `is` (used for mouth / hand / eye shapes).
-const Swap = ({ value, is, not, children }: { value: SharedValue<number>; is?: number; not?: readonly number[]; children: React.ReactNode }) => {
-  const style = useAnimatedStyle(() => ({
-    opacity: (is !== undefined ? value.value === is : !not?.includes(value.value)) ? 1 : 0,
-  }));
-  return <Part style={style}>{children}</Part>;
-};
 
 // The drawings for each character. Both files export the same layer names.
 const ART: Record<Variant, typeof WomanArt> = { man: Art, woman: WomanArt };
@@ -469,10 +404,8 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
   ), [variant, size]);
 
   return (
-    <View style={[{ width: size, height: size * (Art.VIEW_H / Art.VIEW_W) }, styles.noTouch, style]}>{drawing}</View>
+    <View style={[{ width: size, height: size * (Art.VIEW_H / Art.VIEW_W) }, noTouch, style]}>{drawing}</View>
   );
 });
-
-const styles = StyleSheet.create({ noTouch: { pointerEvents: 'none' } });
 
 export default Character;

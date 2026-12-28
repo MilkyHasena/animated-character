@@ -29,7 +29,7 @@ Supported versions: react-native-svg 13+ and react-native-reanimated 3.5+ (inclu
 
 ## 2. Copy the folder
 
-Copy this whole `character/` folder into the app, for example to `src/components/character/`. It has eight files:
+Copy this whole `character/` folder into the app, for example to `src/components/character/`. It has twelve files:
 
 | File | What it is |
 |---|---|
@@ -38,6 +38,9 @@ Copy this whole `character/` folder into the app, for example to `src/components
 | `art-woman.tsx` | The woman's drawings. |
 | `reactions.ts` | Every reaction as plain keyframes. Edit it to change or add a reaction. |
 | `motion.ts` | The parts, their resting values, and how keyframes are read. You shouldn't need to edit it. |
+| `player.tsx` | What all characters share: joints, and the clock that plays a motion. You shouldn't need to edit it. |
+| `Fox.tsx` | The fox for the welcome screen. Import it from here. |
+| `art-fox.tsx`, `fox-motions.ts` | The fox's drawings and movements. |
 | `speech.ts` | Lip sync: turns text into mouth shapes for `say()`. You shouldn't need to edit it. |
 | `words.ts` | A list of words that don't sound the way they're spelled. Add your own names and words here. |
 | `ExampleScreen.tsx` | A demo screen with buttons and a quiz. Optional; delete it once you've seen it work. |
@@ -64,6 +67,29 @@ function LessonScreen() {
   return <Character ref={character} variant="woman" size={200} />;
 }
 ```
+
+## The fox (welcome screen)
+
+```tsx
+import { Fox, FoxHandle } from './components/character/Fox';
+
+<Fox size={320} />
+```
+
+That's all it needs. When it appears, the fox pops up, lands and waves (4.3 s). Then it stands with its hands on its hips: breathing, swaying its tail, blinking, and every few seconds looking around, flicking an ear, tilting its head or wagging its tail.
+
+| Prop | Default | |
+|---|---|---|
+| `size` | `320` | Width in points. The height is about the same (0.99 times). |
+| `greet` | `true` | Pop up and wave on appearing. With `false` the fox is simply standing there. |
+| `style` | | For positioning. |
+
+To play it again, use a ref: `fox.current?.play('hello')` (pops up and waves) or `play('wave')` (only waves, 3.1 s). Both give `true` when finished and `false` when cut short. `stop()` returns to the default animation.
+
+- **Leave room above:** about 18% of `size`, for the jump.
+- Show it once the welcome screen is really visible (for example after hiding the splash screen), or people miss the entrance.
+- With the phone's Reduce Motion setting on, the fox doesn't jump or sway; it waves once and stands still.
+- The fox doesn't lip sync yet and has no other reactions.
 
 ## The two characters
 

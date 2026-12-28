@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const references = path.join(import.meta.dirname, 'snapshots'), changed = path.join(import.meta.dirname, 'changed');
 const SHEETS = ['mouths', 'correct', 'headShake', 'facepalm', 'wave', 'highFive', 'clap', 'impatient', 'micDrop', 'dance'];
+const FOX = ['hello', 'wave', 'moment0', 'moment2', 'moment3', 'moment4'];
 
 export async function run({ url, update, chromium }) {
   let browser;
@@ -15,27 +16,27 @@ export async function run({ url, update, chromium }) {
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     await page.goto(`${url}/?${query}`, { waitUntil: 'load', timeout: 40000 });
-    await page.waitForFunction(() => document.querySelectorAll('svg').length > 60, null, { timeout: 20000 })
+    await page.waitForFunction(() => document.querySelectorAll('svg').length > 18, null, { timeout: 20000 })
       .catch(() => { throw new Error(`/?${query} did not draw the characters. ${errors.join('\n')}`); });
     await page.waitForTimeout(400);
     return { page, errors };
   };
   try {
     (await open('pose')).page.close(); // the first page prepares the libraries; the others can then load together
-    const found = await Promise.all([layers(open), behaviour(open), snapshots(open, update)]);
+    const found = await Promise.all([layers(open, 'pose'), layers(open, 'fox=rest&reduced'), behaviour(open), foxBehaviour(open), snapshots(open, update)]);
     return found.flat();
   } finally { await browser.close(); }
 }
 
 // Every drawing must be cropped to its own box (speed), and nothing may stick out of that box (cut-off edges).
-async function layers(open) {
-  const { page, errors } = await open('pose');
+async function layers(open, query) {
+  const { page, errors } = await open(query);
   const found = await page.evaluate(async () => {
     const problems = new Set();
     const margin = 12, scale = 2;
     await Promise.all([...document.querySelectorAll('svg')].map(async svg => {
       const [x, y, w, h] = svg.getAttribute('viewBox').split(/[ ,]+/).map(Number);
-      if (w === 512) { problems.add(`a drawing has no box: ${svg.innerHTML.slice(0, 90)}`); return; }
+      if (w === 512 || w === 1263) { problems.add(`a drawing has no box: ${svg.innerHTML.slice(0, 90)}`); return; }
       const copy = svg.cloneNode(true);
       const W = Math.ceil((w + 2 * margin) * scale), H = Math.ceil((h + 2 * margin) * scale);
       for (const [k, v] of Object.entries({ xmlns: 'http://www.w3.org/2000/svg', viewBox: `${x - margin} ${y - margin} ${W / scale} ${H / scale}`, width: W, height: H })) copy.setAttribute(k, v);
@@ -121,13 +122,39 @@ async function behaviour(open) {
   return [...found, ...errors];
 }
 
+// The fox greets by itself, can be replayed or stopped, and always ends up in its default animation.
+async function foxBehaviour(open) {
+  const { page, errors } = await open('fox&size=300');
+  const found = await page.evaluate(async () => {
+    const problems = [], wait = ms => new Promise(r => setTimeout(r, ms));
+    const expect = (ok, message) => { if (!ok) problems.push(message); };
+    const moved = () => Object.keys(FOX_REST).filter(k => fox.parts[k].value !== FOX_REST[k]);
+    let opened = false, jumped = false;
+    const watch = setInterval(() => { opened ||= fox.parts.hand.value === 1; jumped ||= fox.parts.rigY.value < -5; }, 15);
+    await wait(4100);
+    expect(opened, 'fox: did not wave when it appeared');
+    jumped = false;
+    expect(await fox.play('hello') === true && jumped, 'fox: hello must pop up and finish');
+    clearInterval(watch);
+    const cut = fox.play('wave');
+    await wait(900);
+    fox.stop();
+    expect(await cut === false, 'fox: stop() must report the wave as cut short');
+    await wait(80);
+    expect(!moved().length, `fox: stop() left ${moved()} out of place`);
+    return problems;
+  });
+  return [...found, ...errors];
+}
+
 // Filmstrips of every motion, compared with the last accepted ones.
 async function snapshots(open, update) {
   mkdirSync(references, { recursive: true });
   rmSync(changed, { recursive: true, force: true });
   const problems = [];
   const one = async name => {
-    const { page, errors } = await open(`sheet=${name}&frames=10&size=${name === 'mouths' ? 80 : 125}&plain`);
+    const fox = name.startsWith('fox-');
+    const { page, errors } = await open(fox ? `fox=${name.slice(4)}&frames=10&size=230&top=26&reduced` : `sheet=${name}&frames=10&size=${name === 'mouths' ? 80 : 125}&plain`);
     const shot = await page.locator('#root > div > div').first().screenshot({ animations: 'disabled' });
     const file = path.join(references, `${name}.png`);
     if (update || !existsSync(file)) {
@@ -157,7 +184,7 @@ async function snapshots(open, update) {
     problems.push(...errors);
     await page.close();
   };
-  const queue = [...SHEETS]; // a few at a time, so the computer stays responsive
+  const queue = [...SHEETS, ...FOX.map(n => `fox-${n}`)]; // a few at a time, so the computer stays responsive
   await Promise.all([1, 2, 3].map(async () => { while (queue.length) await one(queue.shift()); }));
   return problems;
 }

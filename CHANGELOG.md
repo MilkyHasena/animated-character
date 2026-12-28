@@ -2,6 +2,11 @@
 
 To update, replace the whole `character` folder in your app. Keep your own lines in `words.ts`.
 
+## 28 December 2026
+
+- New: a fox for the welcome screen. `<Fox size={320} />` from `Fox.tsx` pops up, waves hello and then stays lively by itself.
+- Four new files: `Fox.tsx`, `art-fox.tsx`, `fox-motions.ts` and `player.tsx`. Copy the whole folder. The man and woman work and look as before.
+
 ## 27 December 2026
 
 **Do you need to change anything? No.** Copy the whole folder, because it has two new files, `motion.ts` and `reactions.ts`.

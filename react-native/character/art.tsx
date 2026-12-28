@@ -28,15 +28,16 @@ const pct = (v: number, of: number) => `${(v / of) * 100}%` as const;
 // One drawing. The view is cropped to the drawing's own box (so the phone isn't compositing dozens of
 // full-screen transparent layers) and cached as a bitmap, since a drawing never changes; animations only
 // move, rotate, scale or fade the views around it. Without a box it covers the whole canvas.
-export const Layer = ({ children, box = [0, 0, VIEW_W, VIEW_H] }: { children: React.ReactNode; box?: Box }) => (
+export const makeLayer = (viewW: number, viewH: number) => ({ children, box = [0, 0, viewW, viewH] }: { children: React.ReactNode; box?: Box }) => (
   <View
     renderToHardwareTextureAndroid
     shouldRasterizeIOS
-    style={{ position: 'absolute', left: pct(box[0], VIEW_W), top: pct(box[1], VIEW_H), width: pct(box[2], VIEW_W), height: pct(box[3], VIEW_H) }}
+    style={{ position: 'absolute', left: pct(box[0], viewW), top: pct(box[1], viewH), width: pct(box[2], viewW), height: pct(box[3], viewH) }}
   >
     <Svg viewBox={box.join(' ')} width="100%" height="100%">{children}</Svg>
   </View>
 );
+export const Layer = makeLayer(VIEW_W, VIEW_H);
 
 export const Shadow = () => (
   <Layer box={[143, 675, 228, 22]}><Ellipse cx={257} cy={686} rx={112} ry={9} fill="#000" opacity={0.08} /></Layer>
