@@ -1,8 +1,8 @@
 // Every reaction, as keyframes. To add one: write it here, add it to MotionName, and play() can play it.
-import { EYES, HAND, MOUTH, Motion, MIC_POSE, Row, motion } from './motion';
+import { EYES, HAND, MOUTH, Motion, MIC_POSE, PartName, REST, Row, motion } from './motion';
 
 export type Variant = 'man' | 'woman';
-export type MotionName = 'correct' | 'headShake' | 'facepalm' | 'wave' | 'highFive' | 'clap' | 'impatient' | 'micDrop' | 'dance';
+export type MotionName = 'correct' | 'headShake' | 'facepalm' | 'wave' | 'highFive' | 'clap' | 'impatient' | 'micDrop' | 'dance' | 'tickle' | 'tickleBig';
 type MotionSet = Record<MotionName, Motion>;
 type BaseSet = Pick<MotionSet, 'correct' | 'headShake' | 'wave'>;
 
@@ -112,7 +112,31 @@ type Angles = {
   micFall: number; // how far the dropped mic falls to reach the floor
 };
 
-const shared = (a: Angles): Pick<MotionSet, 'highFive' | 'clap' | 'impatient' | 'micDrop' | 'dance' | 'facepalm'> => ({
+// A value every `step` ms from `t` on, e.g. for a shake.
+const shake = (t: number, step: number, values: number[]): Row[] => values.map((v, i): Row => [t + i * step, v]);
+const belly = -100; // forearm angle with the hand resting on the belly
+// The first 0.9 s of being tickled; ends still holding the belly, so more can follow.
+function giggle(m: Parameters<Parameters<typeof motion>[1]>[0], a: Angles, dip: number) {
+  m.trackMs('rigScaleY', [[0, 1], [80, 0.92, 'rise'], [200, 1.03], [310, 0.99], [400, 1]]);
+  m.trackMs('rigScaleX', [[0, 1], [80, 1.06, 'rise'], [200, 0.98], [310, 1.01], [400, 1]]);
+  m.trackMs('hipY', [[0, 0], [90, dip], ...shake(190, 90, [2, 7, 2, 7, 2, 6, 2, 4])]);
+  m.trackMs('lean', [[0, 0], ...shake(100, 90, [-2.2, 2.4, -2.6, 2.6, -2.4, 2.2, -1.8, 1.4, 0])]);
+  m.trackMs('head', [[0, 0], ...shake(120, 90, [4, -4.5, 5, -5, 4.5, -4, 3, -2, 0])]);
+  m.trackMs('headY', [[0, 0], [90, 7], ...shake(180, 90, [-2, 4, -2, 4, -2, 3, -1, 0])]);
+  m.trackMs('upperY', [[0, 0], ...shake(100, 90, [3, -2, 3, -2, 3, -2, 2, 0])]);
+  m.trackMs('hairScaleY', [[0, 1], [80, 1 - a.hair], ...shake(200, 100, [1 + a.hair * 0.8, 1 - a.hair * 0.6, 1 + a.hair * 0.6, 1 - a.hair * 0.5, 1 + a.hair * 0.4, 1])]);
+  for (const arm of ['armL', 'armR'] as const) m.trackMs(arm, [[0, 0], [70, 9], [230, 14], ...shake(320, 90, [9, 14, 9, 14, 9, 13]), [900, 12]]);
+  for (const fore of ['forearmL', 'forearmR'] as const) m.trackMs(fore, [[0, 0], [60, 0], [240, belly - 6], [330, belly], [900, belly]]);
+  for (const b of ['browLY', 'browRY'] as const) m.trackMs(b, [[0, 0], [90, -8], [250, -6], [900, -6]]);
+}
+// Hands off the belly, back to rest with a smile.
+function settle(m: Parameters<Parameters<typeof motion>[1]>[0], from: number, to: number) {
+  for (const part of ['armL', 'armR', 'forearmL', 'forearmR', 'browLY', 'browRY', 'hipY'] as const) m.trackMs(part, [...m.tracks[part]!, [to - 20, 0]]);
+  m.switch('mouth', [[40, MOUTH.grin], [to - 90, MOUTH.smile]]);
+  m.switch('eyes', [[60, EYES.happy], [from + 60, EYES.open]]);
+}
+
+const shared = (a: Angles): Pick<MotionSet, 'tickle' | 'tickleBig' | 'highFive' | 'clap' | 'impatient' | 'micDrop' | 'dance' | 'facepalm'> => ({
   // Crouches, jumps with the open palm going up, slaps toward the user at the top of the jump,
   // lands with a squash (plus a small second hop for her), then lowers the hand.
   highFive: motion(2100, m => {
@@ -258,6 +282,34 @@ const shared = (a: Angles): Pick<MotionSet, 'highFive' | 'clap' | 'impatient' | 
     m.switch('mouth', [[0, MOUTH.flat], [AWAY + 180, MOUTH.smile]]);
     m.switch('hand', [[300, HAND.face], [2080, HAND.relaxed]]);
     m.switch('eyes', [[420, EYES.shut], [AWAY + 180, EYES.open]]);
+  }),
+
+  // Touched: squashes like a soft toy, then giggles with both hands on the belly. Also the start of the big laugh.
+  tickle: motion(1300, m => { giggle(m, a, 9); settle(m, 960, 1300); }),
+
+  // Touched again and again: giggles, then a laughing hop with both arms up.
+  tickleBig: motion(2700, m => {
+    giggle(m, a, 9);
+    const CROUCH = 1010, TOP = 1290, LAND = 1540, END = 2150;
+    const add = (part: PartName, rows: Row[]) => m.trackMs(part, [...(m.tracks[part] ?? [[0, REST[part]]]), ...rows]);
+    add('hipY', [[CROUCH, 26], [CROUCH + 130, 0, 'rise'], [LAND - 10, 0], [LAND + 90, 18], [LAND + 260, 0], ...shake(LAND + 330, 90, [5, 0, 5, 0, 4, 0])]);
+    add('rigY', [[CROUCH + 50, 0], [TOP, -a.jump * 1.4, 'rise'], [LAND, 0, 'gravity'], [LAND + 120, -a.hop / 2, 'rise'], [LAND + 240, 0, 'gravity']]);
+    add('shadowScale', [[CROUCH + 50, 1], [TOP, 0.72], [LAND, 1.05], [LAND + 200, 1]]);
+    add('rigScaleY', [[CROUCH, 1], [TOP, 1.04], [LAND, 1], [LAND + 80, 0.95], [LAND + 240, 1]]);
+    for (const leg of ['legL', 'legR'] as const) add(leg, [[CROUCH + 40, 0], [TOP, 15], [LAND - 10, 0]]);
+    for (const lift of ['legLLift', 'legRLift'] as const) add(lift, [[CROUCH + 40, 0], [TOP, 18], [LAND - 10, 0]]);
+    for (const arm of ['armL', 'armR'] as const) add(arm, [[CROUCH, 16], [TOP - 40, 101], [LAND, 95], ...shake(LAND + 160, 100, [99, 92, 99, 92, 97]), [END, 95], [2620, 0]]);
+    for (const fore of ['forearmL', 'forearmR'] as const) add(fore, [[CROUCH, 8], [TOP - 40, 66], [LAND, 60], [END, 60], [2620, 0]]);
+    for (const hand of ['hand', 'handR'] as const) m.switch(hand, [[TOP - 110, HAND.open], [2480, HAND.relaxed]]);
+    add('lean', [[CROUCH, 0], [LAND + 180, 0], ...shake(LAND + 280, 90, [2, -2, 2, -2, 1.5, 0])]);
+    add('head', [[CROUCH, 0], [LAND + 160, 0], ...shake(LAND + 260, 90, [-3, 3, -3, 3, -2, 0])]);
+    add('headY', [[CROUCH, 6], [TOP, -4], [LAND + 90, 7], [LAND + 260, 0]]);
+    add('upperY', [[CROUCH, 0]]);
+    add('hairScaleY', [[CROUCH, 1 - a.hair], [TOP, 1 + a.hair], [LAND + 90, 1 - a.hair * 1.2], [LAND + 260, 1 + a.hair / 2], [LAND + 400, 1]]);
+    for (const b of ['browLY', 'browRY'] as const) add(b, [[END, -6], [2600, 0]]);
+    m.trackMs('cheer', [[0, 0], [TOP - 40, 0], [TOP + 480, 1], [TOP + 480, 0], [TOP + 960, 1]]);
+    m.switch('mouth', [[40, MOUTH.grin], [2560, MOUTH.smile]]);
+    m.switch('eyes', [[60, EYES.happy], [2250, EYES.open]]);
   }),
 
   // Waiting for an answer: hand on hip, one eyebrow up, flat mouth, head tilt.

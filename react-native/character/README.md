@@ -82,6 +82,7 @@ That's all it needs. When it appears, the fox pops up, lands and waves (4.3 s). 
 |---|---|---|
 | `size` | `320` | Width in points. The height is about the same (0.99 times). |
 | `greet` | `true` | Pop up and wave on appearing. With `false` the fox is simply standing there. |
+| `touchable` | `true` | Giggle when tapped; five quick taps make it do a somersault. |
 | `style` | | For positioning. |
 
 To play it again, use a ref: `fox.current?.play('hello')` (pops up and waves) or `play('wave')` (only waves, 3.1 s). Both give `true` when finished and `false` when cut short. `stop()` returns to the default animation.
@@ -89,7 +90,7 @@ To play it again, use a ref: `fox.current?.play('hello')` (pops up and waves) or
 - **Leave room above:** about 18% of `size`, for the jump.
 - Show it once the welcome screen is really visible (for example after hiding the splash screen), or people miss the entrance.
 - With the phone's Reduce Motion setting on, the fox doesn't jump or sway; it waves once and stands still.
-- The fox doesn't lip sync yet and has no other reactions.
+- The fox doesn't lip sync yet and has no other reactions besides being tickled.
 
 ## The two characters
 
@@ -162,6 +163,8 @@ Good to know:
 | **Impatient** | `ref.current.play('impatient')` | 2.8 s | The user is taking a long time to answer. Hand on hip, one eyebrow up, flat mouth. Your app decides when; see below. |
 | **Mic drop** | `ref.current.play('micDrop')` | 4.0 s | Big wins: a perfect lesson, finishing a level, a long streak. Holds a mic out to the side with a smug look, pauses, drops it (it bounces on the floor and fades), then nods. Too long for after every answer. |
 | **Dance** | `ref.current.play('dance')` | 4.4 s | An achievement: a badge, a level up, a finished course. Six beats of side-to-side steps with the arms pumping, then a star jump and a landing with both arms up and sparkles. |
+| **Tickle** | `ref.current.play('tickle')` | 1.3 s | Plays by itself when the character is tapped: a soft squash, then giggling with both hands on the belly. |
+| **Big laugh** | `ref.current.play('tickleBig')` | 2.7 s | Plays by itself after five quick taps: a giggle, a hop with both arms up, and sparkles. |
 | **Blink** | `ref.current.blink()` | 0.16 s | Rarely needed; idle already blinks. |
 | **Stop** | `ref.current.stop()` | instant | Cancels a running reaction and any speech, and returns to rest. |
 
@@ -187,11 +190,12 @@ Rules:
 | `size` | number | `220` | Width in points. Height is `size × 1.406`. |
 | `talking` | boolean | `false` | Mouth flaps continuously while true. Prefer `say()`. |
 | `idle` | boolean | `true` | The looping idle motion. |
+| `touchable` | boolean | `true` | Giggle when tapped. |
 | `style` | ViewStyle | | For positioning (margins etc.). |
 
 **Leave some room above.** In the high five and the dance the hair rises above the character's box by up to 10% of `size` (20 points at `size={200}`). If a parent has `overflow: 'hidden'`, give the character a top margin of that much.
 
-The character doesn't take touches, so put it inside a `Pressable` if you want it tappable.
+**Touch.** A tap makes the character giggle (1.3 s). Five quick taps give a big laugh with a hop (2.7 s). Taps are ignored while another reaction plays, and a finger that scrolls doesn't count. The character only listens: if you wrap it in your own `Pressable`, that still gets the press too. Use `touchable={false}` where you don't want the giggle.
 
 ## Custom animations
 

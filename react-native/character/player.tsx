@@ -1,10 +1,10 @@
 // What the characters share: views that turn around a joint, and the player that runs a motion from one clock.
 import React, { useMemo, useRef } from 'react';
-import { StyleSheet, ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, ViewStyle } from 'react-native';
 import Animated, {
   Easing, ReduceMotion, SharedValue, cancelAnimation, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming,
 } from 'react-native-reanimated';
-import { Motion, sample } from './motion';
+import { Motion, Row, sample } from './motion';
 
 export const noTouch: ViewStyle = { pointerEvents: 'none' };
 export const ease = Easing.inOut(Easing.ease);
@@ -72,3 +72,50 @@ export const Swap = ({ value, is, not, children }: { value: SharedValue<number>;
   }));
   return <Part style={style}>{children}</Part>;
 };
+
+// The same motion, but starting from where the parts are now, so a tap in the middle of something doesn't make the
+// character jump back first.
+export function fromHere<Name extends string>(motion: Motion<Name>, parts: Record<Name, SharedValue<number>>, rest: Record<Name, number>): Motion<Name> {
+  const tracks = { ...motion.tracks };
+  for (const name in parts) {
+    const now = parts[name].value, rows = tracks[name];
+    if (now === rest[name]) continue;
+    tracks[name] = (rows ? [[0, now], ...rows.slice(1)] : [[0, now], [160, rest[name]]]) as Row[];
+  }
+  return { duration: motion.duration, tracks };
+}
+
+// Decides what a tap does: a giggle, and after five quick ones a big laugh. `playing` is the animation running now,
+// or null in the default animation.
+const QUICK = 900, MANY = 5; // ms between taps that still count as "quick"; how many it takes
+export function useTickle(start: (name: 'tickle' | 'tickleBig') => void, playing: { current: string | null }) {
+  const taps = useRef({ count: 0, last: 0 }).current;
+  return () => {
+    // never interrupt a thumbs-up or another real animation, nor the big laugh
+    if (playing.current && playing.current !== 'tickle') return;
+    const now = Date.now();
+    taps.count = now - taps.last < QUICK ? taps.count + 1 : 1;
+    taps.last = now;
+    if (taps.count < MANY) return start('tickle');
+    taps.count = 0;
+    start('tickleBig');
+  };
+}
+
+// An invisible area over the character. It only listens: the touch still reaches a Pressable around the character, and
+// a finger that moves (scrolling) or stays down long doesn't count as a tap.
+export function TouchArea({ box: [x, y, w, h], k, onTap }: { box: readonly [number, number, number, number]; k: number; onTap: () => void }) {
+  const down = useRef({ x: 0, y: 0, t: 0 });
+  const web = Platform.OS === 'web' ? { onClick: onTap } : {}; // a mouse sends no touches
+  return (
+    <View
+      {...web}
+      onTouchStart={Platform.OS === 'web' ? undefined : e => { down.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, t: Date.now() }; }}
+      onTouchEnd={Platform.OS === 'web' ? undefined : e => {
+        const { x: x0, y: y0, t } = down.current;
+        if (Math.hypot(e.nativeEvent.pageX - x0, e.nativeEvent.pageY - y0) < 12 && Date.now() - t < 500) onTap();
+      }}
+      style={{ position: 'absolute', left: x * k, top: y * k, width: w * k, height: h * k }}
+    />
+  );
+}

@@ -8,17 +8,19 @@ import {
 } from 'react-native-reanimated';
 import * as A from './art-fox';
 import { FOX_MOMENTS, FOX_MOTIONS, FOX_REST, FoxPart } from './fox-motions';
-import { Part, Swap, always, noTouch, pivot, usePlayer } from './player';
+import { Part, Swap, TouchArea, always, fromHere, pivot, usePlayer, useTickle } from './player';
 
 export type FoxProps = {
   /** Width in points; the height is 0.99 times that. Default 320. */
   size?: number;
   /** Pop up and wave as soon as the fox appears. Default true; with false it is simply standing there. */
   greet?: boolean;
+  /** Giggles when tapped. The tap still reaches a Pressable around it. Default true. */
+  touchable?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 export type FoxHandle = {
-  /** 'hello' pops up and waves, 'wave' only waves. Resolves with true when finished, false if cut short. */
+  /** 'hello' pops up and waves, 'wave' only waves, 'tickle' and 'tickleBig' are what taps play. Resolves with true when finished, false if cut short. */
   play(name: keyof typeof FOX_MOTIONS): Promise<boolean>;
   /** Back to the default animation at once. */
   stop(): void;
@@ -29,6 +31,7 @@ export type FoxHandle = {
 const PARTS = Object.keys(FOX_REST) as FoxPart[];
 const CX = A.FOX_W / 2, CY = A.FOX_H / 2;
 const FLOOR = 1190, HIP = 900;
+const TOUCH = [225, 0, 885, 1200] as const; // where a tap counts: the fox, not the empty space beside it
 
 // The default animation is a set of waves on one clock. Each makes a whole number of turns in LOOP seconds, so it
 // repeats without a seam, and because the numbers differ the pattern never looks the same twice in a row.
@@ -42,7 +45,7 @@ function at(k: number, px: number, py: number, ops: Parameters<typeof pivot>[3])
   return pivot(k, px, py, ops, CX, CY) as any;
 }
 
-export const Fox = forwardRef<FoxHandle, FoxProps>(function Fox({ size = 320, greet = true, style }, ref) {
+export const Fox = forwardRef<FoxHandle, FoxProps>(function Fox({ size = 320, greet = true, touchable = true, style }, ref) {
   const k = size / A.FOX_W;
   const reduceMotion = useReducedMotion();
   const created = {} as Record<FoxPart, SharedValue<number>>;
@@ -50,12 +53,12 @@ export const Fox = forwardRef<FoxHandle, FoxProps>(function Fox({ size = 320, gr
   for (const name of PARTS) created[name] = useSharedValue(name === 'pop' && greet && !reduceMotion ? 0 : FOX_REST[name]);
   const parts = useRef(created).current;
   const {
-    pop, rigY, tall, bodyY, lean, legs, head, headY, faceX, faceY, lookX, lookY, eyes, brows, browTilt, smile, blush,
+    pop, rigY, tall, spin, bodyY, lean, legs, head, headY, faceX, faceY, lookX, lookY, eyes, brows, browTilt, smile, blush,
     ears, earL, earR, tail, tailTip, armR, armL, foreL, handL, armLScale, hand,
   } = parts;
   const time = useSharedValue(0), blinkY = useSharedValue(1);
   const player = usePlayer(parts);
-  const busy = useRef(false);
+  const playing = useRef<keyof typeof FOX_MOTIONS | null>(null);
 
   // ---------- styles (each reads .value itself, or Reanimated wouldn't rerun it) ----------
   const sShadow = useAnimatedStyle(() => {
@@ -64,7 +67,7 @@ export const Fox = forwardRef<FoxHandle, FoxProps>(function Fox({ size = 320, gr
   });
   const sRig = useAnimatedStyle(() => ({
     opacity: pop.value > 0 ? 1 : 0,
-    transform: [{ translateY: rigY.value * k }, ...at(k, 575, FLOOR, [{ scaleX: Math.max(pop.value * (2 - tall.value), 0.001) }, { scaleY: Math.max(pop.value * tall.value, 0.001) }])],
+    transform: [{ translateY: rigY.value * k }, ...at(k, 575, FLOOR, [{ scaleX: Math.max(pop.value * (2 - tall.value), 0.001) }, { scaleY: Math.max(pop.value * tall.value, 0.001) }]), ...at(k, 560, 690, [{ rotate: `${spin.value}deg` }])],
   }));
   // breathing lifts the body a little; the legs stretch to match
   const sBody = useAnimatedStyle(() => ({
@@ -105,14 +108,18 @@ export const Fox = forwardRef<FoxHandle, FoxProps>(function Fox({ size = 320, gr
   // ---------- control ----------
   const rest = () => {
     for (const name of PARTS) { cancelAnimation(parts[name]); parts[name].value = FOX_REST[name]; }
-    busy.current = false;
+    playing.current = null;
+  };
+  const start = (name: keyof typeof FOX_MOTIONS) => {
+    playing.current = name;
+    return player.play(name.startsWith('tickle') ? fromHere(FOX_MOTIONS[name], parts, FOX_REST) : FOX_MOTIONS[name], rest);
   };
   const play = (name: keyof typeof FOX_MOTIONS) => {
     player.cancel();
     rest();
-    busy.current = true;
-    return player.play(FOX_MOTIONS[name], rest);
+    return start(name);
   };
+  const onTap = useTickle(start, playing);
   const stop = () => { player.cancel(); rest(); };
   useImperativeHandle(ref, () => ({ play, stop, parts }));
 
@@ -136,7 +143,7 @@ export const Fox = forwardRef<FoxHandle, FoxProps>(function Fox({ size = 320, gr
     };
     let last = -1;
     const next = () => {
-      if (!busy.current) {
+      if (!playing.current) {
         let i: number;
         do { i = Math.floor(Math.random() * FOX_MOMENTS.length); } while (i === last);
         last = i;
@@ -199,7 +206,12 @@ export const Fox = forwardRef<FoxHandle, FoxProps>(function Fox({ size = 320, gr
     );
   }, [size]);
 
-  return <View style={[{ width: size, height: A.FOX_H * k }, noTouch, style]}>{drawing}</View>;
+  return (
+    <View style={[{ width: size, height: A.FOX_H * k, pointerEvents: touchable ? 'box-none' : 'none' }, style]}>
+      {drawing}
+      {touchable && <TouchArea box={TOUCH} k={k} onTap={onTap} />}
+    </View>
+  );
 });
 
 export default Fox;

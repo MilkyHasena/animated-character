@@ -12,7 +12,7 @@ import { Fox } from './components/character/Fox';
 <Fox size={320} />
 ```
 
-The fox pops up, waves hello, then keeps breathing, swaying its tail and looking around. Leave about 18% of its size free above it for the jump. Setup is the same as below; [the guide](react-native/character/README.md#the-fox-welcome-screen) shows how to replay the wave.
+The fox pops up, waves hello, then keeps breathing, swaying its tail and looking around. Tap it and it giggles. Leave about 18% of its size free above it for the jump. Setup is the same as below; [the guide](react-native/character/README.md#the-fox-welcome-screen) shows how to replay the wave.
 
 ## What you get in lessons: the man and woman
 
@@ -30,6 +30,7 @@ The fox pops up, waves hello, then keeps breathing, swaying its tail and looking
 | `play('clap')` | Four claps with a happy face | Finishing a lesson |
 | `play('impatient')` | Hand on hip, one eyebrow up | The learner is taking too long (your app decides when) |
 | `play('micDrop')` | Holds out a mic, pauses, drops it | Big wins: a perfect lesson, a level finished |
+| Tap the character | Giggles; five quick taps give a big laugh and a hop | Works by itself. Turn off with `touchable={false}` |
 | `play('dance')` | Steps side to side, star jump, arms up with sparkles | Achievements: badges, level ups |
 
 ## Setup (about 10 minutes)

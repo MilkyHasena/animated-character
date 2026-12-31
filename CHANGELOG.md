@@ -2,6 +2,12 @@
 
 To update, replace the whole `character` folder in your app. Keep your own lines in `words.ts`.
 
+## 31 December 2026
+
+- New: all characters react to touch. A tap makes them giggle; five quick taps give a big laugh with a hop (the fox does a somersault). It works by itself and never interrupts another reaction. Turn it off with `touchable={false}`.
+- Do you wrap a character in your own `Pressable`? It keeps working, and the character giggles too. If you don't want both, add `touchable={false}`.
+- The fox's fur is now #f15824.
+
 ## 28 December 2026
 
 - New: a fox for the welcome screen. `<Fox size={320} />` from `Fox.tsx` pops up, waves hello and then stays lively by itself.

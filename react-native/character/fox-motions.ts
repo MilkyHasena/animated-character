@@ -3,7 +3,7 @@ import { Motion, Row } from './motion';
 
 // Every movable part with its resting value. Angles in degrees (positive = clockwise), distances in canvas units.
 export const FOX_REST = {
-  pop: 1, rigY: 0, tall: 1, // whole fox: size, height off the ground, stretch (its width follows)
+  pop: 1, rigY: 0, tall: 1, spin: 0, // whole fox: size, height off the ground, stretch (its width follows), somersault
   bodyY: 0, lean: 0, // sinks into the knees (the feet stay put), tilts from the hips
   legs: 0, // both legs swing apart, in the air
   head: 0, headY: 0, faceX: 0, faceY: 0, // faceX/Y slide the features over the head, like a small turn
@@ -74,8 +74,49 @@ const hello = chain(enter, waveFrom(WAVE_AT));
 // it is already smiling when it pops up
 hello.smile = [[0, 0.9], [LAND + 60, 0.55], [LAND + 200, 1], [WAVE_AT + 2450, 1], [WAVE_AT + 2700, 0]];
 
-export const FOX_MOTIONS: Record<'hello' | 'wave', FoxMotion> = {
+// Touched: squashes like a soft toy, then giggles from the ears to the tail.
+const giggle: FoxMotion['tracks'] = {
+  tall: [[0, 1], [85, 0.89, 'rise'], [210, 1.05], [320, 0.98], [420, 1]],
+  bodyY: [[0, 0], [90, 20], ...swing(190, 90, [-3, 9, -3, 9, -3, 8, -2, 5, 0])],
+  lean: [[0, 0], ...swing(100, 90, [-2.4, 2.6, -2.8, 2.8, -2.4, 2.2, -1.6, 1, 0])],
+  head: [[0, 0], ...swing(125, 90, [4.5, -5, 5.5, -5.5, 5, -4, 3, -2, 0])],
+  headY: [[0, 0], [95, 15], ...swing(185, 90, [-5, 7, -5, 7, -5, 6, -3, 3, 0])],
+  ears: [[0, 0], [90, 15], [230, -4], [420, 7], [900, 5], [1050, 0]],
+  earL: [[0, 0], ...swing(240, 80, [-7, 6, -7, 6, -6, 5, -4, 0])], earR: [[0, 0], ...swing(280, 80, [7, -6, 7, -6, 6, -5, 4, 0])],
+  tail: [[0, 0], [90, 10], ...swing(210, 105, [-13, 11, -13, 11, -12, 9, -6, 3, 0])],
+  tailTip: [[0, 0], [130, 12], ...swing(265, 105, [-16, 14, -16, 14, -14, 10, -7, 2, 0])],
+  armL: [[0, 0], [90, -7], ...swing(200, 90, [-2, -7, -2, -7, -2, -6, -1, 0])], armR: [[0, 0], [90, 7], ...swing(200, 90, [2, 7, 2, 7, 2, 6, 1, 0])],
+  brows: [[0, 0], [100, -12], [300, -8], [920, -6], [1200, 0]],
+  smile: [[0, 0], [130, 1.1], [240, 1], [980, 1], [1230, 0]],
+  blush: [[0, 0], [220, 1], [1000, 1], [1300, 0]],
+  eyes: [[0, 0], [55, 1, 'step'], [1010, 0, 'step']],
+};
+// Touched again and again: giggles, crouches, and turns a somersault in the air.
+const G = 1000, UP = G + 330, DOWN = G + 830;
+const somersault: FoxMotion['tracks'] = {
+  bodyY: [[G + 60, 0], [G + 210, 46], [G + 290, 0, 'rise'], [DOWN, 0], [DOWN + 80, 38, 'rise'], [DOWN + 210, -5], [DOWN + 330, 9], [DOWN + 450, 0]],
+  tall: [[G + 60, 1], [G + 210, 0.93], [UP, 1.05], [UP + 120, 1], [DOWN - 40, 1.04], [DOWN + 80, 0.88, 'rise'], [DOWN + 200, 1.04], [DOWN + 320, 0.98], [DOWN + 430, 1]],
+  rigY: [[G + 220, 0], [G + 545, -235, 'rise'], [DOWN, 0, 'gravity'], [DOWN + 120, -20, 'rise'], [DOWN + 240, 0, 'gravity']],
+  spin: [[G + 250, 0], [DOWN + 20, 360], [DOWN + 20, 0, 'step']],
+  pop: [[G + 250, 1], [G + 420, 0.84], [G + 660, 0.84], [DOWN, 1]], // tucks itself in
+  legs: [[G + 250, 0], [G + 420, -9], [G + 680, -9], [DOWN, 0]],
+  ears: [[G + 210, 12], [G + 420, 16], [DOWN - 60, 10], [DOWN + 100, 18], [DOWN + 240, -8], [DOWN + 380, 0]],
+  tail: [[G + 210, 12], [G + 450, 24], [G + 700, 18], [DOWN + 110, 14], ...swing(DOWN + 240, 120, [-14, 12, -13, 10, -8, 4, 0])],
+  tailTip: [[G + 230, 14], [G + 500, 24], [G + 760, 18], [DOWN + 150, 16], ...swing(DOWN + 300, 120, [-17, 14, -15, 11, -8, 3, 0])],
+  headY: [[G + 210, 16], [UP, -8], [DOWN + 100, 24], [DOWN + 230, -8], [DOWN + 370, 4], [DOWN + 480, 0]],
+  armL: [[G + 210, -8], [UP, 14], [G + 660, 6], [DOWN + 100, -8], [DOWN + 280, 3], [DOWN + 400, 0]], armR: [[G + 210, 8], [UP, -14], [G + 660, -6], [DOWN + 100, 8], [DOWN + 280, -3], [DOWN + 400, 0]],
+};
+const BIG = 3000;
+const cut = (rows: Row[], ms: number) => rows.filter(r => r[0] < ms);
+const tickleBig = chain(Object.fromEntries(Object.entries(giggle).map(([p, rows]) => [p, cut(rows!, G)])), {
+  ...somersault,
+  smile: [[BIG - 250, 1], [BIG - 30, 0]], blush: [[BIG - 350, 1], [BIG, 0]], brows: [[BIG - 400, -9], [BIG - 80, 0]], eyes: [[BIG - 420, 0, 'step']],
+});
+
+export const FOX_MOTIONS: Record<'hello' | 'wave' | 'tickle' | 'tickleBig', FoxMotion> = {
   hello: { duration: WAVE_AT + WAVE, tracks: hello },
+  tickle: { duration: 1300, tracks: giggle },
+  tickleBig: { duration: BIG, tracks: tickleBig },
   wave: { duration: WAVE, tracks: chain({}, waveFrom(0)) },
 };
 

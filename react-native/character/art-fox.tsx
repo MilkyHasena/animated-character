@@ -28,7 +28,7 @@ const Paint = ({ d, with: ids, edge, w = 3 }: { d: string; with: string[]; edge?
   </>
 );
 
-const EDGE = '#d9480c', FUR_EDGE = '#c98f84', DARK_EDGE = '#24120d';
+const EDGE = '#d03b15', FUR_EDGE = '#c98f84', DARK_EDGE = '#24120d';
 
 export const Shadow = () => (
   <Layer box={[290, 1150, 580, 76]}>
@@ -43,12 +43,12 @@ export const TailBall = () => {
   return (
     <Layer box={[705, 545, 412, 465]}>
       <Defs>
-        {line('fxTail', [850, 590, 905, 1000], [[0, '#ffae2b'], [0.32, '#ff8a17'], [0.58, '#fb5a0b'], [0.8, '#dc3205'], [1, '#c92412']])}
-        {spot('fxTailDeep', [735, 930, 210, 150, -15], '#7d0700', 0.85)}
-        {spot('fxTailSide', [1080, 830, 90, 190, 25], '#c42a06', 0.6)}
-        {spot('fxTailGlow', [905, 670, 130, 100, -30], '#ffb733', 0.7)}
-        {spot('fxTailTop', [850, 612, 95, 24, -36], '#ffe08a', 1)}
-        <RadialGradient id="fxTailRim" cx={890} cy={735} r={268} gradientUnits="userSpaceOnUse">{stops([[0, '#ff9a84', 0], [0.86, '#ff9a84', 0], [0.95, '#ff9a84', 0.4], [1, '#ffb09c', 0.75]])}</RadialGradient>
+        {line('fxTail', [850, 590, 905, 1000], [[0, '#f57535'], [0.32, '#f55e21'], [0.58, '#f04616'], [0.8, '#d22f0f'], [1, '#c12e1a']])}
+        {spot('fxTailDeep', [735, 930, 210, 150, -15], '#771106', 0.85)}
+        {spot('fxTailSide', [1080, 830, 90, 190, 25], '#bb2a0f', 0.6)}
+        {spot('fxTailGlow', [905, 670, 130, 100, -30], '#f67c3c', 0.7)}
+        {spot('fxTailTop', [850, 612, 95, 24, -36], '#f9b186', 1)}
+        <RadialGradient id="fxTailRim" cx={890} cy={735} r={268} gradientUnits="userSpaceOnUse">{stops([[0, '#f99280', 0], [0.86, '#f99280', 0], [0.95, '#f99280', 0.4], [1, '#faa797', 0.75]])}</RadialGradient>
       </Defs>
       <Paint d={d} with={['fxTail', 'fxTailDeep', 'fxTailSide', 'fxTailGlow', 'fxTailTop', 'fxTailRim']} edge={EDGE} />
     </Layer>
@@ -70,7 +70,7 @@ export const TailTip = () => {
 };
 
 // ---------- legs (the thighs reach up behind the body, whose lower part fades into them) ----------
-const orangeLeg = (id: string, x1: number, x2: number) => line(id, [x1, 0, x2, 0], [[0, '#ffa01f'], [0.35, '#ff8214'], [0.7, '#f9560a'], [1, '#c92a04']]);
+const orangeLeg = (id: string, x1: number, x2: number) => line(id, [x1, 0, x2, 0], [[0, '#f56a29'], [0.35, '#f45a1f'], [0.7, '#ee4415'], [1, '#c0290d']]);
 export const LegL = () => {
   const dark = 'M425 1025 C432 1044 440 1056 440 1072 C440 1090 428 1112 408 1112 C378 1112 348 1132 349 1162 C350 1176 358 1181 370 1178 C378 1184 392 1184 402 1182 C416 1187 436 1183 452 1177 C474 1170 486 1162 497 1141 C510 1115 527 1085 526 1062 C525 1050 519 1042 519 1025Z';
   const orange = 'M440 790 C425 815 404 845 398 868 C389 895 386 925 391 958 C395 990 410 1020 428 1040 L437 1042 L447 1041 L456 1053 L453 1039 L475 1055 L466 1038 L490 1051 L499 1049 L507 1059 L503 1046 L525 1062 C518 1040 516 1010 528 982 C534 968 540 960 546 951 L575 900 V790Z';
@@ -83,9 +83,9 @@ export const LegL = () => {
         {spot('fxToeL3', [438, 1146, 30, 24, -10], '#8d6450', 0.6)}
         {spot('fxFootLShade', [520, 1100, 50, 110, 15], '#1d0d08', 0.75)}
         {orangeLeg('fxThighL', 392, 545)}
-        {spot('fxThighLLow', [470, 1050, 110, 70], '#d63604', 0.75)}
-        {spot('fxThighLIn', [560, 955, 80, 100], '#8f0d00', 0.8)}
-        {spot('fxThighLEdge', [396, 925, 15, 95, -2], '#ffdc80', 0.95)}
+        {spot('fxThighLLow', [470, 1050, 110, 70], '#cd300d', 0.75)}
+        {spot('fxThighLIn', [560, 955, 80, 100], '#891506', 0.8)}
+        {spot('fxThighLEdge', [396, 925, 15, 95, -2], '#f9ab7c', 0.95)}
       </Defs>
       <Paint d={dark} with={['fxFootL', 'fxFootLShade', 'fxToeL1', 'fxToeL2', 'fxToeL3']} edge={DARK_EDGE} />
       <Path d="M371 1177 C364 1150 384 1126 414 1119 M403 1181 C396 1152 414 1130 446 1122" stroke="#1f0e09" strokeWidth={5} fill="none" strokeLinecap="round" />
@@ -107,10 +107,10 @@ export const LegR = () => {
         {spot('fxToeR4', [698, 1146, 18, 26], '#7a5140', 0.6)}
         {spot('fxFootRShade', [760, 1060, 40, 90, -20], '#1d0d08', 0.6)}
         {orangeLeg('fxThighR', 480, 760)}
-        {spot('fxThighRGlow', [645, 910, 85, 110], '#ffa224', 0.8)}
-        {spot('fxThighRLow', [665, 1055, 120, 75], '#cf2f03', 0.7)}
-        {spot('fxThighRIn', [556, 950, 60, 105, -32], '#c72803', 0.55)}
-        {spot('fxThighREdge', [738, 960, 40, 110], '#c92a04', 0.65)}
+        {spot('fxThighRGlow', [645, 910, 85, 110], '#f56d2e', 0.8)}
+        {spot('fxThighRLow', [665, 1055, 120, 75], '#c62c0c', 0.7)}
+        {spot('fxThighRIn', [556, 950, 60, 105, -32], '#be280c', 0.55)}
+        {spot('fxThighREdge', [738, 960, 40, 110], '#c0290d', 0.65)}
       </Defs>
       <Paint d={dark} with={['fxFootR', 'fxFootRShade', 'fxToeR1', 'fxToeR2', 'fxToeR3', 'fxToeR4']} edge={DARK_EDGE} />
       <Path d="M714 1188 C707 1176 710 1160 717 1153 M755 1192 C764 1168 758 1146 744 1134 M793 1187 C801 1160 787 1138 773 1130" stroke="#1f0e09" strokeWidth={5} fill="none" strokeLinecap="round" />
@@ -128,13 +128,13 @@ export const Torso = () => {
   return (
     <Layer box={[386, 540, 360, 422]}>
       <Defs>
-        {line('fxBody', [0, 850, 0, 925], [[0, '#fb6a0e'], [1, '#fb6a0e', 0]])}
-        {spot('fxBodyL', [418, 770, 70, 170, 8], '#ff9d22', 0.95)}
-        {spot('fxBodyR', [688, 720, 62, 180, -4], '#cc2c03', 0.95)}
-        {spot('fxBodyMid', [636, 800, 26, 150], '#ff8a1c', 0.7)}
-        {spot('fxBodyEdge', [421, 790, 13, 110, 9], '#ffdc80', 0.95)}
+        {line('fxBody', [0, 850, 0, 925], [[0, '#f04e19'], [1, '#f04e19', 0]])}
+        {spot('fxBodyL', [418, 770, 70, 170, 8], '#f56a2c', 0.95)}
+        {spot('fxBodyR', [688, 720, 62, 180, -4], '#c32a0c', 0.95)}
+        {spot('fxBodyMid', [636, 800, 26, 150], '#f56126', 0.7)}
+        {spot('fxBodyEdge', [421, 790, 13, 110, 9], '#f9ab7c', 0.95)}
         {spot('fxBodyBelly', [448, 700, 22, 60, 4], '#e8500a', 0.6)}
-        {spot('fxBodyTop', [650, 590, 90, 60], '#c92802', 0.9)}
+        {spot('fxBodyTop', [650, 590, 90, 60], '#c0280b', 0.9)}
         {line('fxBelly', [500, 660, 560, 955], [[0, '#fffdf4'], [0.5, '#fbeee4'], [0.8, '#efd3ca'], [1, '#dba89f']])}
         {spot('fxBellyR', [625, 800, 60, 170], '#dcb0a4', 0.75)}
         {spot('fxBellyTop', [530, 700, 110, 55], '#d9a99d', 0.75)}
@@ -159,10 +159,10 @@ export const ArmR = () => {
   return (
     <Layer box={[628, 576, 184, 298]}>
       <Defs>
-        {line('fxArmR', [650, 700, 730, 600], [[0, '#e63f04'], [0.35, '#fb640c'], [0.75, '#ff8a18'], [1, '#ff7411']])}
-        {spot('fxArmRTop', [650, 600, 60, 50], '#d63503', 0.9)}
-        {spot('fxArmRElbow', [800, 730, 40, 60], '#e84504', 0.8)}
-        {spot('fxArmRGlow', [742, 722, 38, 24, 20], '#ffa02a', 0.8)}
+        {line('fxArmR', [650, 700, 730, 600], [[0, '#dc350e'], [0.35, '#f04b17'], [0.75, '#f55f22'], [1, '#f4531c']])}
+        {spot('fxArmRTop', [650, 600, 60, 50], '#cd2f0c', 0.9)}
+        {spot('fxArmRElbow', [800, 730, 40, 60], '#de380e', 0.8)}
+        {spot('fxArmRGlow', [742, 722, 38, 24, 20], '#f57034', 0.8)}
         {line('fxGloveR', [690, 740, 730, 865], [[0, '#7a5040'], [0.4, '#57321f'], [1, '#2a140e']])}
         {spot('fxGloveRLight', [694, 800, 26, 58, 14], '#8d6450', 0.6)}
         {spot('fxGloveRShade', [775, 780, 60, 40, -30], '#1d0d08', 0.7)}
@@ -179,13 +179,13 @@ export const ArmR = () => {
 // The waving arm: upper arm, forearm (turns at the elbow), and the hand as a fist on the hip or an open paw.
 // Both halves are the same plain orange around the joint, so the arm bends without a visible seam.
 const elbow = (id: string) => (
-  <RadialGradient id={id} cx={356} cy={697} r={62} gradientUnits="userSpaceOnUse">{stops([[0, '#ff8114'], [0.62, '#ff8114'], [1, '#ff8114', 0]])}</RadialGradient>
+  <RadialGradient id={id} cx={356} cy={697} r={62} gradientUnits="userSpaceOnUse">{stops([[0, '#f45a1f'], [0.62, '#f45a1f'], [1, '#f45a1f', 0]])}</RadialGradient>
 );
 export const ArmLUpper = () => (
   <Layer box={[310, 560, 180, 184]}>
     <Defs>
-      {line('fxArmL', [372, 625, 425, 680], [[0, '#ffa526'], [0.35, '#ff8515'], [0.7, '#fa5a0a'], [1, '#c92a03']])}
-      {spot('fxArmLEdge', [384, 624, 58, 12, -46], '#ffe08a', 0.9)}
+      {line('fxArmL', [372, 625, 425, 680], [[0, '#f56f30'], [0.35, '#f45b20'], [0.7, '#ef4515'], [1, '#c0290c']])}
+      {spot('fxArmLEdge', [384, 624, 58, 12, -46], '#f9b186', 0.9)}
       {elbow('fxArmLElbow')}
     </Defs>
     <Paint d="M413 583 A38 38 0 0 1 467 637 L383 724 A38 38 0 0 1 329 670Z" with={['fxArmL', 'fxArmLEdge', 'fxArmLElbow']} edge={EDGE} />
@@ -194,7 +194,7 @@ export const ArmLUpper = () => (
 export const ForearmL = () => (
   <Layer box={[312, 652, 118, 154]}>
     <Defs>
-      {line('fxForeL', [325, 725, 400, 680], [[0, '#ff9f24'], [0.5, '#ff7a12'], [1, '#f1520a']])}
+      {line('fxForeL', [325, 725, 400, 680], [[0, '#f56c2e'], [0.5, '#f4561d'], [1, '#e74114']])}
       {elbow('fxForeLElbow')}
       {line('fxWristL', [345, 770, 418, 750], [[0, '#54301f'], [0.5, '#6b4333'], [1, '#331a12']])}
     </Defs>
@@ -241,7 +241,7 @@ export const EarL = () => {
   return (
     <Layer box={[261, 4, 246, 332]}>
       <Defs>
-        {line('fxEarL', [270, 200, 490, 150], [[0, '#ffa327'], [0.45, '#ff8216'], [0.75, '#f7590a'], [1, '#d93604']])}
+        {line('fxEarL', [270, 200, 490, 150], [[0, '#f56f31'], [0.45, '#f55b20'], [0.75, '#ec4515'], [1, '#cf300e']])}
         {line('fxEarLCap', [285, 40, 400, 100], [[0, '#5a3a2b'], [0.5, '#4a2c1f'], [1, '#27130d']])}
         {line('fxEarLIn', [300, 60, 350, 280], [[0, '#f58d78'], [0.35, '#ffc7ab'], [0.7, '#ffbda2'], [1, '#ef8672']])}
         {spot('fxEarLPink', [345, 110, 40, 60, -30], '#ee6f5e', 0.8)}
@@ -261,7 +261,7 @@ export const EarR = () => {
   return (
     <Layer box={[610, -5, 256, 344]}>
       <Defs>
-        {line('fxEarR', [625, 160, 850, 240], [[0, '#ffa628'], [0.35, '#ff7d13'], [0.7, '#f7590a'], [1, '#d93604']])}
+        {line('fxEarR', [625, 160, 850, 240], [[0, '#f57132'], [0.35, '#f4581e'], [0.7, '#ec4515'], [1, '#cf300e']])}
         {line('fxEarRCap', [720, 60, 850, 90], [[0, '#6b4633'], [0.5, '#472a1e'], [1, '#2e1912']])}
         {line('fxEarRIn', [800, 60, 780, 290], [[0, '#f08a76'], [0.4, '#ffc9ae'], [0.7, '#ffb79d'], [1, '#ea7864']])}
         {spot('fxEarRPink', [775, 130, 40, 80, 25], '#e8604f', 0.8)}
@@ -282,20 +282,20 @@ export const HeadBase = () => {
   return (
     <Layer box={[218, 134, 663, 440]}>
       <Defs>
-        {line('fxHead', [430, 190, 720, 430], [[0, '#ffa327'], [0.45, '#ff8818'], [0.8, '#ff660d'], [1, '#f9560a']])}
-        {spot('fxHeadGlow', [505, 235, 190, 120], '#ffbf4d', 0.8)}
-        {spot('fxHeadSide', [800, 360, 130, 160, -20], '#e84204', 0.85)}
-        {spot('fxHeadEyeL', [414, 335, 82, 62], '#ee4a04', 0.75)}
-        {spot('fxHeadEyeR', [662, 335, 88, 64], '#ea4003', 0.8)}
-        {spot('fxHeadEdge', [332, 300, 20, 100, 33], '#ffe08a', 0.85)}
-        {spot('fxHeadTop', [408, 222, 78, 15, -33], '#ffe08a', 0.7)}
-        {spot('fxHeadBridge', [518, 410, 85, 48], '#ffc437', 0.9)}
+        {line('fxHead', [430, 190, 720, 430], [[0, '#f56f31'], [0.45, '#f55e22'], [0.8, '#f44c18'], [1, '#ee4415']])}
+        {spot('fxHeadGlow', [505, 235, 190, 120], '#f7864b', 0.8)}
+        {spot('fxHeadSide', [800, 360, 130, 160, -20], '#de370e', 0.85)}
+        {spot('fxHeadEyeL', [414, 335, 82, 62], '#e33b0f', 0.75)}
+        {spot('fxHeadEyeR', [662, 335, 88, 64], '#e0360d', 0.8)}
+        {spot('fxHeadEdge', [332, 300, 20, 100, 33], '#f9b186', 0.85)}
+        {spot('fxHeadTop', [408, 222, 78, 15, -33], '#f9b186', 0.7)}
+        {spot('fxHeadBridge', [518, 410, 85, 48], '#f67d36', 0.9)}
         {line('fxMuzzle', [520, 405, 550, 566], [[0, '#fffcf5'], [0.4, '#fdf4ed'], [0.72, '#efd9d2'], [1, '#d5a9a1']])}
         {spot('fxMuzzleSide', [790, 480, 150, 60, -15], '#dcb2aa', 0.7)}
       </Defs>
       <Paint d={head} with={['fxHead', 'fxHeadGlow', 'fxHeadSide', 'fxHeadEyeL', 'fxHeadEyeR', 'fxHeadBridge', 'fxHeadEdge', 'fxHeadTop']} edge={EDGE} />
       {/* light on the tuft */}
-      <Path d="M540 146 C566 151 592 157 612 164 C590 163 568 161 556 158Z" fill="#ffc650" opacity={0.8} />
+      <Path d="M540 146 C566 151 592 157 612 164 C590 163 568 161 556 158Z" fill="#f78a4e" opacity={0.8} />
       <Paint d={muzzle} with={['fxMuzzle', 'fxMuzzleSide']} />
       <Path d="M268 408 C255 413 240 417 225 422 C240 446 262 456 288 455 C277 464 264 470 249 471 C266 486 288 494 314 486 C306 491 300 497 297 503 C330 503 360 518 400 534 C470 562 520 570 590 565 C690 556 740 520 806 503 C804 499 800 495 795 492 C812 492 828 488 846 477 C838 473 828 466 816 460 C838 457 862 443 874 423 C860 419 848 414 833 410" stroke={FUR_EDGE} strokeWidth={3} fill="none" strokeLinejoin="round" />
       <Path d="M288 455 C300 448 308 440 314 430 M314 486 C326 480 334 472 340 462 M816 460 C802 454 794 446 788 436 M795 492 C782 487 774 479 768 470" stroke="#d3a399" strokeWidth={3} fill="none" strokeLinecap="round" opacity={0.6} />

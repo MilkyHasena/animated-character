@@ -13,7 +13,7 @@ import {
 import * as Art from './art';
 import * as WomanArt from './art-woman';
 import { EYES, HAND, MOUTH, PartName, REST } from './motion';
-import { Part, Swap, always, ease, noTouch, pivot, usePlayer } from './player';
+import { Part, Swap, TouchArea, always, ease, fromHere, pivot, usePlayer, useTickle } from './player';
 import { MOTIONS, MotionName, Variant } from './reactions';
 import { SayOptions, Shape, speechMotion } from './speech';
 
@@ -32,6 +32,8 @@ export type CharacterProps = {
   talking?: boolean;
   /** Subtle looping idle motion: breathing, sway, blinking, glances. Default true. */
   idle?: boolean;
+  /** Giggles when tapped, unless a reaction is playing. The tap still reaches a Pressable around it. Default true. */
+  touchable?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -74,6 +76,7 @@ const ART: Record<Variant, typeof WomanArt> = { man: Art, woman: WomanArt };
 
 // Joint pivots and sparkle spots for each character, in canvas units.
 type XY = [x: number, y: number];
+const TOUCH = [140, 32, 232, 656] as const; // where a tap counts: the character, not the empty space beside it
 type Rig = {
   shoulderL: XY; elbowL: XY; axis: number; neck: XY; hair: XY; eyes: XY; mouth: XY; browL: XY; browR: XY;
   hipL: XY; hipR: XY; ankleL: XY; ankleR: XY; // where each leg and shoe turns
@@ -122,7 +125,7 @@ const ClapPop = ({ p, k, at: [cx, cy] }: { p: SharedValue<number>; k: number; at
 };
 
 export const Character = forwardRef<CharacterHandle, CharacterProps>(function Character(
-  { variant = 'man', size = 220, talking = false, idle = true, style }, ref,
+  { variant = 'man', size = 220, talking = false, idle = true, touchable = true, style }, ref,
 ) {
   const k = size / Art.VIEW_W;
   const A = ART[variant];
@@ -154,7 +157,7 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
   const speechPlayer = usePlayer(speech);
   const reduceMotion = useReducedMotion();
   const wrongCount = useRef(0);
-  const busy = useRef(false);
+  const playing = useRef<MotionName | null>(null);
 
   // ---------- styles ----------
   const sShadow = useAnimatedStyle(() => ({ transform: pivot(k, 257, 686, [{ scale: shadowScale.value }]) as any }));
@@ -216,7 +219,7 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
       parts[name].value = REST[name];
     }
     reacting.value = false;
-    busy.current = false;
+    playing.current = null;
   };
   const hush = () => {
     sayMouth.value = -1;
@@ -226,14 +229,17 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
     sayBrow.value = withTiming(0, { duration: 120 });
   };
 
+  const start = (name: MotionName) => {
+    reacting.value = true;
+    playing.current = name;
+    return reactionPlayer.play(name.startsWith('tickle') ? fromHere(MOTIONS[variant][name], parts, REST) : MOTIONS[variant][name], rest);
+  };
   const play = (reaction: Reaction) => {
     reactionPlayer.cancel();
     rest();
-    reacting.value = true;
-    busy.current = true;
-    const name = reaction !== 'wrong' ? reaction : wrongCount.current++ % 2 ? 'facepalm' : 'headShake';
-    return reactionPlayer.play(MOTIONS[variant][name], rest);
+    return start(reaction !== 'wrong' ? reaction : wrongCount.current++ % 2 ? 'facepalm' : 'headShake');
   };
+  const onTap = useTickle(start, playing);
 
   const say = (text: string, options?: SayOptions) => {
     speechPlayer.cancel();
@@ -298,14 +304,14 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
   // ---------- talking ----------
   useEffect(() => {
     if (!talking) {
-      if (!busy.current) mouth.value = MOUTH.smile;
+      if (!playing.current) mouth.value = MOUTH.smile;
       return;
     }
     let t: ReturnType<typeof setTimeout>;
     let last = -1;
     const shapes = [MOUTH.open, MOUTH.mid, MOUTH.smile];
     const step = () => {
-      if (!busy.current) { // a reaction owns the face while it plays
+      if (!playing.current) { // a reaction owns the face while it plays
         let s: number;
         do { s = shapes[Math.floor(Math.random() * shapes.length)]; } while (s === last);
         mouth.value = last = s;
@@ -315,7 +321,7 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
     step();
     return () => {
       clearTimeout(t);
-      if (!busy.current) mouth.value = MOUTH.smile;
+      if (!playing.current) mouth.value = MOUTH.smile;
     };
   }, [talking]);
 
@@ -404,7 +410,10 @@ export const Character = forwardRef<CharacterHandle, CharacterProps>(function Ch
   ), [variant, size]);
 
   return (
-    <View style={[{ width: size, height: size * (Art.VIEW_H / Art.VIEW_W) }, noTouch, style]}>{drawing}</View>
+    <View style={[{ width: size, height: size * (Art.VIEW_H / Art.VIEW_W), pointerEvents: touchable ? 'box-none' : 'none' }, style]}>
+      {drawing}
+      {touchable && <TouchArea box={TOUCH} k={k} onTap={onTap} />}
+    </View>
   );
 });
 

@@ -3,8 +3,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import path from 'node:path';
 
 const references = path.join(import.meta.dirname, 'snapshots'), changed = path.join(import.meta.dirname, 'changed');
-const SHEETS = ['mouths', 'correct', 'headShake', 'facepalm', 'wave', 'highFive', 'clap', 'impatient', 'micDrop', 'dance'];
-const FOX = ['hello', 'wave', 'moment0', 'moment2', 'moment3', 'moment4'];
+const SHEETS = ['mouths', 'correct', 'headShake', 'facepalm', 'wave', 'highFive', 'clap', 'impatient', 'micDrop', 'dance', 'tickle', 'tickleBig'];
+const FOX = ['hello', 'wave', 'tickle', 'tickleBig', 'moment0', 'moment2', 'moment3', 'moment4'];
 
 export async function run({ url, update, chromium }) {
   let browser;
@@ -23,7 +23,7 @@ export async function run({ url, update, chromium }) {
   };
   try {
     (await open('pose')).page.close(); // the first page prepares the libraries; the others can then load together
-    const found = await Promise.all([layers(open, 'pose'), layers(open, 'fox=rest&reduced'), behaviour(open), foxBehaviour(open), snapshots(open, update)]);
+    const found = await Promise.all([layers(open, 'pose'), layers(open, 'fox=rest&reduced'), behaviour(open), foxBehaviour(open), taps(open), snapshots(open, update)]);
     return found.flat();
   } finally { await browser.close(); }
 }
@@ -145,6 +145,42 @@ async function foxBehaviour(open) {
     return problems;
   });
   return [...found, ...errors];
+}
+
+// Real clicks: a giggle, a big laugh after five quick ones, and never in the middle of a real animation.
+async function taps(open) {
+  const one = async (query, who, [x, y], beside, big) => {
+    const { page, errors } = await open(query), problems = [];
+    const value = part => page.evaluate(([w, p]) => (w === 'fox' ? window.fox : window[w].current).parts[p].value, [who, part]);
+    const play = name => page.evaluate(([w, n]) => { (w === 'fox' ? window.fox : window[w].current).play(n); }, [who, name]);
+    const expect = (ok, message) => { if (!ok) problems.push(`${who}: ${message}`); };
+    const happy = 1;
+    await page.mouse.click(...beside);
+    await page.waitForTimeout(200);
+    expect(await value('eyes') === 0, 'a click beside the character must do nothing');
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(300);
+    expect(await value('eyes') === happy, 'a click must make it giggle');
+    await page.waitForTimeout(1500);
+    expect(await value('eyes') === 0, 'the giggle must end');
+    await play('wave');
+    await page.waitForTimeout(700);
+    const hand = await value('hand');
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(120);
+    expect(hand !== 0 && await value('hand') === hand, 'a click must not interrupt a wave');
+    await page.waitForTimeout(2800);
+    for (let i = 0; i < 5; i++) { await page.mouse.click(x, y); await page.waitForTimeout(170); }
+    let seen = false;
+    for (let i = 0; i < 40 && !seen; i++) { seen = await value('rigY') < -5; await page.waitForTimeout(40); }
+    expect(seen, `five quick clicks must end in ${big}`);
+    return [...problems, ...errors];
+  };
+  return (await Promise.all([
+    one('pose&size=400', 'man', [610, 300], [430, 120], 'a hop'),
+    one('pose&size=400', 'woman', [210, 300], [30, 120], 'a hop'),
+    one('fox=rest&size=400&top=60', 'fox', [180, 280], [30, 100], 'a somersault'),
+  ])).flat();
 }
 
 // Filmstrips of every motion, compared with the last accepted ones.
